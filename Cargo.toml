@@ -2,5 +2,14 @@
 name = "mirrorctl"
 version = "0.1.0"
 edition = "2024"
+rust-version = "1.85"
+description = "Automatic package mirror switcher for common Linux distributions"
+license = "MIT"
 
 [dependencies]
+clap = { version = "4.6", features = ["derive"] }
+ratatui = "0.30"
+
+[profile.release]
+strip = true
+lto = true
