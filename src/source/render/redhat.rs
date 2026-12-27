@@ -2,6 +2,12 @@
 
 use std::path::Path;
 
+use crate::constants::{
+    ALMA_MIRROR_HOST, ALMA_OFFICIAL_HOST, ANOLIS_HOST, CENTOS_METALINK_HOST, CENTOS_MIRROR_HOST,
+    CENTOS_STREAM_HOST, CENTOS_VAULT_HOST, FEDORA_DOWNLOAD_HOST, FEDORA_OFFICIAL_HOST,
+    FEDORA_TEMPLATE_HOST, OPENCLOUDOS_HOST, OPENEULER_HOST, ROCKY_DOWNLOAD_HOST, ROCKY_MIRROR_HOST,
+    ROCKY_OFFICIAL_HOST,
+};
 use crate::errors::{Error, Result};
 use crate::mirror::Endpoint;
 use crate::source::change::FileChange;
@@ -100,67 +106,64 @@ fn rewrite_rules(sys: &SystemInfo, base: &str) -> Vec<(String, String)> {
     let base = base.to_string();
     match sys.distro {
         Distro::Rocky => vec![
-            ("dl.rockylinux.org/$contentdir".to_string(), base.clone()),
-            (
-                "download.rockylinux.org/pub/rocky".to_string(),
-                base.clone(),
-            ),
-            ("mirrors.rockylinux.org".to_string(), base),
+            (format!("{ROCKY_OFFICIAL_HOST}/$contentdir"), base.clone()),
+            (format!("{ROCKY_DOWNLOAD_HOST}/pub/rocky"), base.clone()),
+            (ROCKY_MIRROR_HOST.to_string(), base),
         ],
         Distro::AlmaLinux => vec![
-            ("repo.almalinux.org/almalinux".to_string(), base.clone()),
-            ("repo.almalinux.org/vault".to_string(), base.clone()),
-            ("mirrors.almalinux.org/mirrorlist".to_string(), base),
+            (format!("{ALMA_OFFICIAL_HOST}/almalinux"), base.clone()),
+            (format!("{ALMA_OFFICIAL_HOST}/vault"), base.clone()),
+            (format!("{ALMA_MIRROR_HOST}/mirrorlist"), base),
         ],
         Distro::Fedora => vec![
             (
-                "download.example/pub/fedora/linux".to_string(),
+                format!("{FEDORA_TEMPLATE_HOST}/pub/fedora/linux"),
                 base.clone(),
             ),
             (
-                "download.fedoraproject.org/pub/fedora/linux".to_string(),
+                format!("{FEDORA_DOWNLOAD_HOST}/pub/fedora/linux"),
                 base.clone(),
             ),
-            ("dl.fedoraproject.org/pub/fedora/linux".to_string(), base),
+            (format!("{FEDORA_OFFICIAL_HOST}/pub/fedora/linux"), base),
         ],
         Distro::CentOSStream => vec![
-            ("mirror.stream.centos.org".to_string(), base.clone()),
-            ("mirrors.centos.org/metalink".to_string(), base),
+            (CENTOS_STREAM_HOST.to_string(), base.clone()),
+            (format!("{CENTOS_METALINK_HOST}/metalink"), base),
         ],
         Distro::CentOS => {
             let frozen = freeze_releasever(sys).unwrap_or_default();
             let frozen_base = format!("{base}/{frozen}");
             vec![
                 (
-                    "mirror.centos.org/$contentdir/$releasever".to_string(),
+                    format!("{CENTOS_MIRROR_HOST}/$contentdir/$releasever"),
                     frozen_base.clone(),
                 ),
                 (
-                    "vault.centos.org/$contentdir/$releasever".to_string(),
+                    format!("{CENTOS_VAULT_HOST}/$contentdir/$releasever"),
                     frozen_base.clone(),
                 ),
                 (
-                    "mirror.centos.org/centos/$releasever".to_string(),
+                    format!("{CENTOS_MIRROR_HOST}/centos/$releasever"),
                     frozen_base.clone(),
                 ),
                 (
-                    "vault.centos.org/centos/$releasever".to_string(),
+                    format!("{CENTOS_VAULT_HOST}/centos/$releasever"),
                     frozen_base,
                 ),
-                ("mirror.centos.org/$contentdir".to_string(), base.clone()),
-                ("vault.centos.org/$contentdir".to_string(), base.clone()),
-                ("mirror.centos.org/centos".to_string(), base.clone()),
-                ("vault.centos.org".to_string(), base),
+                (format!("{CENTOS_MIRROR_HOST}/$contentdir"), base.clone()),
+                (format!("{CENTOS_VAULT_HOST}/$contentdir"), base.clone()),
+                (format!("{CENTOS_MIRROR_HOST}/centos"), base.clone()),
+                (CENTOS_VAULT_HOST.to_string(), base),
             ]
         }
-        Distro::OpenEuler => vec![("repo.openeuler.org".to_string(), base)],
-        Distro::Anolis => vec![("mirrors.openanolis.cn/anolis".to_string(), base)],
+        Distro::OpenEuler => vec![(OPENEULER_HOST.to_string(), base)],
+        Distro::Anolis => vec![(format!("{ANOLIS_HOST}/anolis"), base)],
         Distro::OpenCloudOS => vec![
             (
-                "mirrors.opencloudos.tech/opencloudos-stream".to_string(),
+                format!("{OPENCLOUDOS_HOST}/opencloudos-stream"),
                 base.clone(),
             ),
-            ("mirrors.opencloudos.tech/opencloudos".to_string(), base),
+            (format!("{OPENCLOUDOS_HOST}/opencloudos"), base),
         ],
         _ => Vec::new(),
     }

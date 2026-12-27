@@ -1,5 +1,8 @@
 //! 镜像端点：协议、仓库基地址与官方源地址构造。
 
+use crate::constants::{
+    DEBIAN_ARCHIVE_HOST, DEBIAN_MAIN_HOST, RASPBIAN_HOST, UBUNTU_ARCHIVE_HOST, UBUNTU_PORTS_HOST,
+};
 use crate::mirror::branch::{
     debian_main_branch, debian_major, debian_security_branch, repo_branch,
 };
@@ -176,7 +179,7 @@ fn mint_base(sys: &SystemInfo, host: &str, official: bool) -> Option<RepoBase> {
             _ => "debian",
         };
         if official {
-            Some(RepoBase::new("deb.debian.org", branch))
+            Some(RepoBase::new(DEBIAN_MAIN_HOST, branch))
         } else {
             Some(RepoBase::new(host, branch))
         }
@@ -188,9 +191,9 @@ fn mint_base(sys: &SystemInfo, host: &str, official: bool) -> Option<RepoBase> {
         };
         if official {
             let base_host = if sys.arch.is_x86() {
-                "archive.ubuntu.com"
+                UBUNTU_ARCHIVE_HOST
             } else {
-                "ports.ubuntu.com"
+                UBUNTU_PORTS_HOST
             };
             Some(RepoBase::new(base_host, branch))
         } else {
@@ -205,16 +208,16 @@ fn raspberry_base(sys: &SystemInfo, host: &str, official: bool) -> RepoBase {
     if debian_arch {
         if official {
             let base_host = if debian_major(sys) <= 11 {
-                "archive.debian.org"
+                DEBIAN_ARCHIVE_HOST
             } else {
-                "deb.debian.org"
+                DEBIAN_MAIN_HOST
             };
             RepoBase::new(base_host, "debian")
         } else {
             RepoBase::new(host, debian_main_branch(sys))
         }
     } else if official {
-        RepoBase::new("raspbian.raspberrypi.org", "raspbian")
+        RepoBase::new(RASPBIAN_HOST, "raspbian")
     } else {
         RepoBase::new(host, "raspbian/raspbian")
     }

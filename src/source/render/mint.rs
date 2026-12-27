@@ -2,6 +2,7 @@
 
 use std::path::Path;
 
+use crate::constants::{DEBIAN_ARCHIVE_HOST, DEBIAN_SECURITY_HOST};
 use crate::errors::{Error, Result};
 use crate::mirror::Endpoint;
 use crate::source::change::FileChange;
@@ -76,9 +77,9 @@ fn base_spec(sys: &SystemInfo, endpoint: &Endpoint) -> Result<AptSpec> {
         let old_security = matches!(codename.as_str(), "jessie" | "stretch" | "buster");
         let security_host = if endpoint.official {
             if old_security {
-                "archive.debian.org"
+                DEBIAN_ARCHIVE_HOST
             } else {
-                "security.debian.org"
+                DEBIAN_SECURITY_HOST
             }
         } else {
             base.host.as_str()

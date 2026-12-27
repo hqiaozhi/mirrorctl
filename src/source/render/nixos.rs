@@ -2,6 +2,7 @@
 
 use std::path::Path;
 
+use crate::constants::{NIXOS_OFFICIAL_CACHE_URL, NIXOS_OFFICIAL_CHANNELS_URL};
 use crate::errors::{Error, Result};
 use crate::mirror::Endpoint;
 use crate::source::change::FileChange;
@@ -9,17 +10,15 @@ use crate::source::files;
 use crate::system::SystemInfo;
 
 const NIX_CONF: &str = "/etc/nix/nix.conf";
-const OFFICIAL_CACHE: &str = "https://cache.nixos.org/";
-const OFFICIAL_CHANNELS: &str = "https://nixos.org/channels";
 
 /// 生成 NixOS 换源计划。
 pub fn plan(_sys: &SystemInfo, endpoint: &Endpoint, root: &Path) -> Result<Vec<FileChange>> {
     let existing = files::read_existing(root, NIX_CONF).unwrap_or_default();
     let substituters = if endpoint.official {
-        format!("substituters = {OFFICIAL_CACHE}")
+        format!("substituters = {NIXOS_OFFICIAL_CACHE_URL}")
     } else {
         format!(
-            "substituters = {}/store {OFFICIAL_CACHE}",
+            "substituters = {}/store {NIXOS_OFFICIAL_CACHE_URL}",
             endpoint.main_url()
         )
     };
@@ -36,7 +35,7 @@ pub fn commands(sys: &SystemInfo, endpoint: &Endpoint) -> Result<Vec<Vec<String>
         )));
     }
     let channel_base = if endpoint.official {
-        OFFICIAL_CHANNELS.to_string()
+        NIXOS_OFFICIAL_CHANNELS_URL.to_string()
     } else {
         endpoint.main_url()
     };

@@ -2,6 +2,7 @@
 
 use std::path::Path;
 
+use crate::constants::GENTOO_RSYNC_HOST;
 use crate::errors::Result;
 use crate::mirror::Endpoint;
 use crate::source::change::FileChange;
@@ -33,7 +34,7 @@ pub fn plan(_sys: &SystemInfo, endpoint: &Endpoint, root: &Path) -> Result<Vec<F
 /// 官方源使用 rsync.gentoo.org，镜像源使用镜像主机上的 gentoo-portage 模块。
 fn portage_sync_uri(endpoint: &Endpoint) -> String {
     let host = if endpoint.official {
-        "rsync.gentoo.org"
+        GENTOO_RSYNC_HOST
     } else {
         endpoint
             .main

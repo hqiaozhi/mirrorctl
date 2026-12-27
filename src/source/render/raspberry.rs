@@ -2,6 +2,7 @@
 
 use std::path::Path;
 
+use crate::constants::{DEBIAN_ARCHIVE_HOST, DEBIAN_SECURITY_HOST, RASPBIAN_HOST};
 use crate::errors::{Error, Result};
 use crate::mirror::Endpoint;
 use crate::mirror::{debian_major, debian_security_branch};
@@ -36,9 +37,9 @@ pub fn plan(sys: &SystemInfo, endpoint: &Endpoint, _root: &Path) -> Result<Vec<F
     let base_content = if debian_arch {
         let security_url = if endpoint.official {
             let host = if debian_major(sys) <= 10 {
-                "archive.debian.org"
+                DEBIAN_ARCHIVE_HOST
             } else {
-                "security.debian.org"
+                DEBIAN_SECURITY_HOST
             };
             format!("{}://{host}/debian-security", endpoint.protocol.as_str())
         } else {
@@ -61,7 +62,7 @@ pub fn plan(sys: &SystemInfo, endpoint: &Endpoint, _root: &Path) -> Result<Vec<F
         spec.render_one_line()
     } else {
         // raspbian.raspberrypi.org 官方源仅支持 HTTP
-        let base_url = if endpoint.official && base.host == "raspbian.raspberrypi.org" {
+        let base_url = if endpoint.official && base.host == RASPBIAN_HOST {
             format!("http://{}/{}", base.host, base.branch)
         } else {
             base.url(endpoint.protocol)

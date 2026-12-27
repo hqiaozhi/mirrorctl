@@ -2,6 +2,7 @@
 
 use std::path::Path;
 
+use crate::constants::{OPENSUSE_CDN_HOST, OPENSUSE_DOWNLOAD_HOST};
 use crate::errors::{Error, Result};
 use crate::mirror::Endpoint;
 use crate::source::change::FileChange;
@@ -38,8 +39,8 @@ fn rewrite_repo_content(content: &str, base: &str) -> String {
     for line in content.lines() {
         let trimmed = line.trim_start();
         if trimmed.starts_with("baseurl=") || trimmed.starts_with("gpgkey=") {
-            let mut updated = replace_scheme_prefix(line, "download.opensuse.org", base);
-            updated = replace_scheme_prefix(&updated, "cdn.opensuse.org", base);
+            let mut updated = replace_scheme_prefix(line, OPENSUSE_DOWNLOAD_HOST, base);
+            updated = replace_scheme_prefix(&updated, OPENSUSE_CDN_HOST, base);
             lines.push(updated);
         } else {
             lines.push(line.to_string());

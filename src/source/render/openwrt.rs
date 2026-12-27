@@ -2,6 +2,7 @@
 
 use std::path::Path;
 
+use crate::constants::OPENWRT_DOWNLOAD_HOST;
 use crate::errors::{Error, Result};
 use crate::mirror::{Endpoint, openwrt_release_path, openwrt_uses_apk};
 use crate::source::change::FileChange;
@@ -79,8 +80,8 @@ fn rewrite_line(line: &str, base: &str, matched: &mut bool) -> String {
         return line.to_string();
     };
     let host = authority_path.split('/').next().unwrap_or("");
-    let is_openwrt = host == "downloads.openwrt.org"
-        || authority_path.trim_end_matches('/').ends_with("/openwrt");
+    let is_openwrt =
+        host == OPENWRT_DOWNLOAD_HOST || authority_path.trim_end_matches('/').ends_with("/openwrt");
     if !is_openwrt {
         return line.to_string();
     }

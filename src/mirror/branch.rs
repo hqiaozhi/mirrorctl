@@ -1,5 +1,6 @@
 //! 发行版到镜像站仓库目录的映射规则。
 
+use crate::constants::{ALIYUN_MIRROR_HOST, VOLCES_MIRROR_HOST};
 use crate::system::{Distro, SystemInfo};
 
 /// 镜像站上该发行版的默认仓库目录。
@@ -41,7 +42,7 @@ pub fn repo_branch(sys: &SystemInfo, host: Option<&str>) -> String {
         }
         Distro::Rocky => {
             let host = host.unwrap_or_default();
-            if host == "mirrors.aliyun.com" || host == "mirrors.volces.com" {
+            if host == ALIYUN_MIRROR_HOST || host == VOLCES_MIRROR_HOST {
                 "rockylinux".to_string()
             } else {
                 "rocky".to_string()

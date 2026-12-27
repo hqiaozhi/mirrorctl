@@ -2,6 +2,7 @@
 
 use std::path::Path;
 
+use crate::constants::VOID_OFFICIAL_HOST;
 use crate::errors::Result;
 use crate::mirror::Endpoint;
 use crate::source::change::FileChange;
@@ -9,7 +10,6 @@ use crate::source::files;
 use crate::system::{Arch, SystemInfo};
 
 const REPO_DIR: &str = "/etc/xbps.d";
-const DEFAULT_HOST: &str = "repo-default.voidlinux.org";
 const FALLBACK_FILE: &str = "/etc/xbps.d/00-repository-main.conf";
 
 /// 生成 Void Linux 换源计划。
@@ -44,8 +44,8 @@ fn rewrite_repositories(content: &str, base: &str) -> String {
         if let Some(value) = trimmed.strip_prefix("repository=") {
             let value = value.trim();
             let suffix = value
-                .strip_prefix(&format!("https://{DEFAULT_HOST}"))
-                .or_else(|| value.strip_prefix(&format!("http://{DEFAULT_HOST}")));
+                .strip_prefix(&format!("https://{VOID_OFFICIAL_HOST}"))
+                .or_else(|| value.strip_prefix(&format!("http://{VOID_OFFICIAL_HOST}")));
             if let Some(suffix) = suffix {
                 lines.push(format!("repository={base}{suffix}"));
                 continue;

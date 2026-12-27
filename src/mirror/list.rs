@@ -1,5 +1,7 @@
 //! 内置镜像列表，参考 LinuxMirrors 的分组：中国大陆默认、教育网、海外。
 
+use crate::constants::{ALIYUN_MIRROR_HOST, VOLCES_MIRROR_HOST};
+
 /// 镜像分组。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Group {
@@ -52,13 +54,13 @@ impl Mirror {
 }
 
 const DEFAULT_MIRRORS: &[Mirror] = &[
-    Mirror::new("aliyun", "阿里云", "mirrors.aliyun.com"),
+    Mirror::new("aliyun", "阿里云", ALIYUN_MIRROR_HOST),
     Mirror::new("tencent", "腾讯云", "mirrors.tencent.com"),
     Mirror::new("huaweicloud", "华为云", "mirrors.huaweicloud.com"),
     Mirror::new("cmecloud", "移动云", "mirrors.cmecloud.cn"),
     Mirror::new("ctyun", "天翼云", "mirrors.ctyun.cn"),
     Mirror::new("netease", "网易", "mirrors.163.com"),
-    Mirror::new("volces", "火山引擎", "mirrors.volces.com"),
+    Mirror::new("volces", "火山引擎", VOLCES_MIRROR_HOST),
     Mirror::new("tuna", "清华大学", "mirrors.tuna.tsinghua.edu.cn"),
     Mirror::new("pku", "北京大学", "mirrors.pku.edu.cn"),
     Mirror::new("zju", "浙江大学", "mirrors.zju.edu.cn"),
