@@ -8,8 +8,8 @@ use ratatui::DefaultTerminal;
 use crate::cli::PROBE_TIMEOUT;
 use crate::errors::{Error, Result};
 use crate::mirror::{
-    Group, OFFICIAL, ProbeStatus, Protocol, build_endpoint, filter_rsync_capable, mirrors,
-    official_endpoint, probe_all, probe_paths,
+    Group, OFFICIAL, ProbeStatus, Protocol, build_endpoint, filter_http_path, filter_rsync_capable,
+    mirrors, official_endpoint, probe_all, probe_paths, required_base_path,
 };
 use crate::source::{ApplyOptions, apply, build_plan, ensure_root};
 use crate::system::{Distro, SystemInfo};
@@ -95,6 +95,9 @@ impl App {
         );
         if self.system.distro == Distro::Gentoo {
             filter_rsync_capable(&mut results, "gentoo-portage", PROBE_TIMEOUT);
+        }
+        if let Some(path) = required_base_path(&self.system) {
+            filter_http_path(&mut results, &path, PROBE_TIMEOUT);
         }
         let mut rows: Vec<RowData> = list
             .iter()

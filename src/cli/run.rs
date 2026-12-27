@@ -7,8 +7,9 @@ use crate::cli::args::{Cli, Command, SwitchOptions, TuiArgs};
 use crate::errors::{Error, Result};
 use crate::logger;
 use crate::mirror::{
-    Endpoint, Group, OFFICIAL, Protocol, build_endpoint, fastest, filter_rsync_capable, find_by_id,
-    known_hosts, mirrors, official_endpoint, probe_all, probe_paths,
+    Endpoint, Group, OFFICIAL, Protocol, build_endpoint, fastest, filter_http_path,
+    filter_rsync_capable, find_by_id, known_hosts, mirrors, official_endpoint, probe_all,
+    probe_paths, required_base_path,
 };
 use crate::source::{ApplyOptions, SwitchPlan, apply, build_plan, ensure_root};
 use crate::system::{Distro, SystemInfo, detect};
@@ -181,6 +182,9 @@ fn choose_endpoint(
     if sys.distro == Distro::Gentoo {
         filter_rsync_capable(&mut results, "gentoo-portage", PROBE_TIMEOUT);
     }
+    if let Some(path) = required_base_path(sys) {
+        filter_http_path(&mut results, &path, PROBE_TIMEOUT);
+    }
     let best = fastest(&results)
         .ok_or_else(|| Error::NoMirror(format!("no reachable mirror found in {scope}")))?;
     let score = best.total_ms.or(best.latency_ms).unwrap_or(0);
@@ -255,6 +259,15 @@ fn print_plan(plan: &SwitchPlan) {
     for change in &plan.changes {
         println!("==== {} ====", change.path);
         print!("{}", change.content);
+    }
+    if !plan.commands.is_empty() {
+        logger::info(&format!(
+            "dry-run: {} command(s) would run",
+            plan.commands.len()
+        ));
+        for command in &plan.commands {
+            println!("$ {}", command.join(" "));
+        }
     }
 }
 

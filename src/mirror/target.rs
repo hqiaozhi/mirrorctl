@@ -1,5 +1,6 @@
 //! 测速探测路径构造：为每个发行版给出可验证内容的小文件路径。
 
+use crate::mirror::debian_main_branch;
 use crate::mirror::endpoint::{Protocol, build_endpoint};
 use crate::system::{Arch, Distro, SystemInfo};
 
@@ -11,7 +12,14 @@ pub fn probe_paths(sys: &SystemInfo, raw_host: &str) -> Vec<String> {
     let mut paths = Vec::new();
 
     match sys.distro {
-        Distro::Debian | Distro::Ubuntu | Distro::Kali | Distro::LinuxMint | Distro::Deepin => {
+        Distro::Debian
+        | Distro::Ubuntu
+        | Distro::Zorin
+        | Distro::Kali
+        | Distro::LinuxMint
+        | Distro::Deepin
+        | Distro::RaspberryPiOs
+        | Distro::OpenKylin => {
             let suite = if sys.codename.is_empty() {
                 sys.version_id.clone()
             } else {
@@ -136,9 +144,33 @@ pub fn probe_paths(sys: &SystemInfo, raw_host: &str) -> Vec<String> {
         Distro::OpenEuler | Distro::Gentoo => {
             paths.push(join(branch, ""));
         }
+        Distro::NixOS => {
+            paths.push(join(branch, "store/nix-cache-info"));
+            if !sys.version_id.is_empty() {
+                paths.push(join(branch, &format!("nixos-{}", sys.version_id)));
+            }
+        }
     }
     paths.dedup();
     paths
+}
+
+/// Raspberry Pi OS 需要额外校验底层仓库路径，避免选中只有专用源的镜像。
+pub fn required_base_path(sys: &SystemInfo) -> Option<String> {
+    if sys.distro != Distro::RaspberryPiOs {
+        return None;
+    }
+    let suite = if sys.codename.is_empty() {
+        sys.version_id.as_str()
+    } else {
+        sys.codename.as_str()
+    };
+    let branch = if sys.arch.is_x86() || sys.arch == Arch::Aarch64 {
+        debian_main_branch(sys)
+    } else {
+        "raspbian/raspbian"
+    };
+    Some(join(branch, &format!("dists/{suite}/Release")))
 }
 
 fn minor_version(version_id: &str) -> &str {
@@ -212,6 +244,42 @@ mod tests {
         assert_eq!(
             probe_paths(&void_arm, "mirrors.ctyun.cn"),
             vec!["voidlinux/current/aarch64/aarch64-repodata".to_string()]
+        );
+    }
+
+    #[test]
+    fn probe_paths_cover_new_distros() {
+        let zorin = sys(Distro::Zorin, 18, "noble", Arch::Aarch64);
+        assert_eq!(
+            probe_paths(&zorin, "mirrors.aliyun.com"),
+            vec!["ubuntu-ports/dists/noble/Release".to_string()]
+        );
+        let rpi = sys(Distro::RaspberryPiOs, 12, "bookworm", Arch::Aarch64);
+        assert_eq!(
+            probe_paths(&rpi, "mirrors.aliyun.com"),
+            vec!["raspberrypi/dists/bookworm/Release".to_string()]
+        );
+        assert_eq!(
+            required_base_path(&rpi),
+            Some("debian/dists/bookworm/Release".to_string())
+        );
+        let rpi32 = sys(Distro::RaspberryPiOs, 12, "bookworm", Arch::Armv7);
+        assert_eq!(
+            required_base_path(&rpi32),
+            Some("raspbian/raspbian/dists/bookworm/Release".to_string())
+        );
+        let kylin = sys(Distro::OpenKylin, 2, "nile", Arch::X86_64);
+        assert_eq!(
+            probe_paths(&kylin, "mirrors.aliyun.com"),
+            vec!["openkylin/dists/nile/Release".to_string()]
+        );
+        let nix = sys(Distro::NixOS, 25, "", Arch::X86_64);
+        assert_eq!(
+            probe_paths(&nix, "mirrors.ustc.edu.cn"),
+            vec![
+                "nix-channels/store/nix-cache-info".to_string(),
+                "nix-channels/nixos-25".to_string()
+            ]
         );
     }
 

@@ -1,8 +1,10 @@
 //! 镜像端点：协议、仓库基地址与官方源地址构造。
 
-use crate::mirror::branch::{debian_security_branch, repo_branch};
+use crate::mirror::branch::{
+    debian_main_branch, debian_major, debian_security_branch, repo_branch,
+};
 use crate::mirror::official::official_addresses;
-use crate::system::{Distro, SystemInfo};
+use crate::system::{Arch, Distro, SystemInfo};
 
 /// 官方源占位名。
 pub const OFFICIAL: &str = "official";
@@ -116,7 +118,7 @@ pub fn build_endpoint(sys: &SystemInfo, raw_host: &str, protocol: Protocol) -> E
     } else {
         main.clone()
     };
-    let base = mint_base(sys, &host, false);
+    let base = derived_base(sys, &host, false);
     Endpoint {
         protocol,
         official: false,
@@ -145,7 +147,7 @@ pub fn official_endpoint(sys: &SystemInfo, protocol: Protocol) -> Endpoint {
         Some((host, branch)) => RepoBase::new(host, branch),
         None => main.clone(),
     };
-    let base = mint_base(sys, host, true);
+    let base = derived_base(sys, host, true);
     Endpoint {
         protocol,
         official: true,
@@ -155,10 +157,15 @@ pub fn official_endpoint(sys: &SystemInfo, protocol: Protocol) -> Endpoint {
     }
 }
 
-fn mint_base(sys: &SystemInfo, host: &str, official: bool) -> Option<RepoBase> {
-    if sys.distro != Distro::LinuxMint {
-        return None;
+fn derived_base(sys: &SystemInfo, host: &str, official: bool) -> Option<RepoBase> {
+    match sys.distro {
+        Distro::LinuxMint => mint_base(sys, host, official),
+        Distro::RaspberryPiOs => Some(raspberry_base(sys, host, official)),
+        _ => None,
     }
+}
+
+fn mint_base(sys: &SystemInfo, host: &str, official: bool) -> Option<RepoBase> {
     if sys.name.to_ascii_uppercase().contains("LMDE") {
         let codename = sys
             .debian_codename
@@ -189,6 +196,27 @@ fn mint_base(sys: &SystemInfo, host: &str, official: bool) -> Option<RepoBase> {
         } else {
             Some(RepoBase::new(host, branch))
         }
+    }
+}
+
+/// Raspberry Pi OS 底层系统仓库：64 位使用 Debian，32 位使用 Raspbian。
+fn raspberry_base(sys: &SystemInfo, host: &str, official: bool) -> RepoBase {
+    let debian_arch = sys.arch.is_x86() || sys.arch == Arch::Aarch64;
+    if debian_arch {
+        if official {
+            let base_host = if debian_major(sys) <= 11 {
+                "archive.debian.org"
+            } else {
+                "deb.debian.org"
+            };
+            RepoBase::new(base_host, "debian")
+        } else {
+            RepoBase::new(host, debian_main_branch(sys))
+        }
+    } else if official {
+        RepoBase::new("raspbian.raspberrypi.org", "raspbian")
+    } else {
+        RepoBase::new(host, "raspbian/raspbian")
     }
 }
 

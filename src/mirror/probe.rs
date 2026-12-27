@@ -130,6 +130,47 @@ where
     })
 }
 
+/// 过滤缺少指定仓库路径的镜像，用于需要同时校验多个仓库的发行版。
+pub fn filter_http_path(results: &mut [ProbeResult], path: &str, timeout: Duration) {
+    let checks: Vec<(usize, bool, String)> = thread::scope(|scope| {
+        let handles: Vec<_> = results
+            .iter()
+            .enumerate()
+            .filter(|(_, result)| result.is_usable())
+            .map(|(index, result)| {
+                let host = result.host.clone();
+                let path = path.to_string();
+                scope.spawn(move || {
+                    let normalized = normalize_host(&host);
+                    let (authority, prefix) = match normalized.split_once('/') {
+                        Some((authority, prefix)) => {
+                            (authority.to_string(), prefix.trim_matches('/').to_string())
+                        }
+                        None => (normalized.clone(), String::new()),
+                    };
+                    let full_path = if prefix.is_empty() {
+                        path
+                    } else {
+                        format!("{prefix}/{}", path.trim_start_matches('/'))
+                    };
+                    let available = measure_http(&authority, &full_path, timeout).is_ok();
+                    (index, available, full_path)
+                })
+            })
+            .collect();
+        handles
+            .into_iter()
+            .filter_map(|handle| handle.join().ok())
+            .collect()
+    });
+    for (index, available, path) in checks {
+        if !available {
+            results[index].status = ProbeStatus::Unreachable;
+            results[index].detail = format!("missing repo path /{path}");
+        }
+    }
+}
+
 /// 过滤不支持 rsync 模块的镜像（如 Gentoo 需要 gentoo-portage 同步）。
 pub fn filter_rsync_capable(results: &mut [ProbeResult], module: &str, timeout: Duration) {
     let checks: Vec<(usize, bool)> = thread::scope(|scope| {

@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::errors::{Error, Result};
+use crate::logger;
 use crate::source::files;
 use crate::source::plan::SwitchPlan;
 
@@ -65,10 +66,43 @@ pub fn apply(plan: &SwitchPlan, root: &Path, options: &ApplyOptions) -> Result<A
             .map_err(|error| Error::io(format!("write {}", target.display()), error))?;
         written.push(target);
     }
+    // 仅在真实系统根目录下执行附加命令，避免测试或模拟根目录影响宿主机。
+    if root == Path::new("/") {
+        for command in &plan.commands {
+            run_command(command)?;
+        }
+    }
     Ok(ApplyReport {
         backup_dir,
         written,
     })
+}
+
+fn run_command(args: &[String]) -> Result<()> {
+    let Some((program, rest)) = args.split_first() else {
+        return Ok(());
+    };
+    logger::info(&format!("running {}", args.join(" ")));
+    let output = std::process::Command::new(program)
+        .args(rest)
+        .output()
+        .map_err(|error| Error::io(format!("run {program}"), error))?;
+    if !output.status.success() {
+        let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
+        let stdout = String::from_utf8_lossy(&output.stdout).trim().to_string();
+        let message = if !stderr.is_empty() {
+            stderr
+        } else if !stdout.is_empty() {
+            stdout
+        } else {
+            format!("exit status {}", output.status)
+        };
+        return Err(Error::Command {
+            context: format!("run {}", args.join(" ")),
+            message,
+        });
+    }
+    Ok(())
 }
 
 fn backup_existing(plan: &SwitchPlan, root: &Path) -> Result<PathBuf> {

@@ -12,9 +12,12 @@ use crate::system::os_release::parse_os_release;
 pub enum Distro {
     Debian,
     Ubuntu,
+    Zorin,
     Kali,
     LinuxMint,
     Deepin,
+    RaspberryPiOs,
+    OpenKylin,
     Rhel,
     CentOS,
     CentOSStream,
@@ -32,16 +35,20 @@ pub enum Distro {
     OpenSuseTumbleweed,
     Gentoo,
     Void,
+    NixOS,
 }
 
 impl Distro {
     /// 全部支持的发行版。
-    pub const ALL: [Self; 22] = [
+    pub const ALL: [Self; 26] = [
         Self::Debian,
         Self::Ubuntu,
+        Self::Zorin,
         Self::Kali,
         Self::LinuxMint,
         Self::Deepin,
+        Self::RaspberryPiOs,
+        Self::OpenKylin,
         Self::Rhel,
         Self::CentOS,
         Self::CentOSStream,
@@ -59,6 +66,7 @@ impl Distro {
         Self::OpenSuseTumbleweed,
         Self::Gentoo,
         Self::Void,
+        Self::NixOS,
     ];
 
     /// 发行版展示名称。
@@ -66,9 +74,12 @@ impl Distro {
         match self {
             Self::Debian => "Debian",
             Self::Ubuntu => "Ubuntu",
+            Self::Zorin => "Zorin OS",
             Self::Kali => "Kali Linux",
             Self::LinuxMint => "Linux Mint",
             Self::Deepin => "Deepin",
+            Self::RaspberryPiOs => "Raspberry Pi OS",
+            Self::OpenKylin => "openKylin",
             Self::Rhel => "Red Hat Enterprise Linux",
             Self::CentOS => "CentOS",
             Self::CentOSStream => "CentOS Stream",
@@ -86,6 +97,7 @@ impl Distro {
             Self::OpenSuseTumbleweed => "openSUSE Tumbleweed",
             Self::Gentoo => "Gentoo",
             Self::Void => "Void Linux",
+            Self::NixOS => "NixOS",
         }
     }
 }
@@ -192,7 +204,8 @@ pub fn detect_with_arch(root: &Path, raw_arch: &str) -> Result<SystemInfo> {
         .unwrap_or_else(|| id.clone());
     let version_id = values.get("VERSION_ID").cloned().unwrap_or_default();
     let version_major = parse_major(&version_id);
-    let distro = map_distro(&id, &name)?;
+    let has_rpi_issue = fs::metadata(root.join("etc/rpi-issue")).is_ok();
+    let distro = map_distro(&id, &name, has_rpi_issue)?;
 
     let codename = resolve_codename(distro, &values, version_major);
     let ubuntu_codename = values.get("UBUNTU_CODENAME").cloned();
@@ -210,13 +223,17 @@ pub fn detect_with_arch(root: &Path, raw_arch: &str) -> Result<SystemInfo> {
     })
 }
 
-fn map_distro(id: &str, name: &str) -> Result<Distro> {
+fn map_distro(id: &str, name: &str, has_rpi_issue: bool) -> Result<Distro> {
     let distro = match id {
+        "debian" if has_rpi_issue => Distro::RaspberryPiOs,
         "debian" => Distro::Debian,
+        "raspbian" => Distro::RaspberryPiOs,
         "ubuntu" => Distro::Ubuntu,
+        "zorin" => Distro::Zorin,
         "kali" => Distro::Kali,
         "linuxmint" => Distro::LinuxMint,
         "deepin" => Distro::Deepin,
+        "openkylin" => Distro::OpenKylin,
         "rhel" => Distro::Rhel,
         "centos" => {
             if name.to_ascii_lowercase().contains("stream") {
@@ -239,6 +256,7 @@ fn map_distro(id: &str, name: &str) -> Result<Distro> {
         "opensuse-tumbleweed" => Distro::OpenSuseTumbleweed,
         "gentoo" => Distro::Gentoo,
         "void" => Distro::Void,
+        "nixos" => Distro::NixOS,
         other => {
             return Err(Error::Unsupported(format!(
                 "unsupported system: {name} (id: {other})"
@@ -267,8 +285,8 @@ fn resolve_codename(
         }
     }
     match distro {
-        Distro::Debian => debian_codename(version_major).to_string(),
-        Distro::Ubuntu | Distro::LinuxMint => {
+        Distro::Debian | Distro::RaspberryPiOs => debian_codename(version_major).to_string(),
+        Distro::Ubuntu | Distro::Zorin | Distro::LinuxMint => {
             values.get("UBUNTU_CODENAME").cloned().unwrap_or_default()
         }
         _ => String::new(),
@@ -319,95 +337,5 @@ fn current_arch() -> String {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use std::sync::atomic::{AtomicU32, Ordering};
-
-    static COUNTER: AtomicU32 = AtomicU32::new(0);
-
-    fn temp_root(os_release: &str) -> std::path::PathBuf {
-        let id = COUNTER.fetch_add(1, Ordering::SeqCst);
-        let root = std::env::temp_dir().join(format!("mirrorctl-test-{}-{id}", std::process::id()));
-        fs::create_dir_all(root.join("etc")).expect("create temp etc dir");
-        fs::write(root.join("etc/os-release"), os_release).expect("write os-release");
-        root
-    }
-
-    fn detect_os(content: &str, arch: &str) -> SystemInfo {
-        let root = temp_root(content);
-        let result = detect_with_arch(&root, arch).expect("detect system");
-        fs::remove_dir_all(&root).expect("cleanup temp root");
-        result
-    }
-
-    #[test]
-    fn detects_ubuntu_version_and_codename() {
-        let info = detect_os(
-            "NAME=\"Ubuntu\"\nID=ubuntu\nVERSION_ID=\"24.04\"\nVERSION_CODENAME=noble\n",
-            "x86_64",
-        );
-        assert_eq!(info.distro, Distro::Ubuntu);
-        assert_eq!(info.version_major, 24);
-        assert_eq!(info.codename, "noble");
-        assert!(info.arch.is_x86());
-    }
-
-    #[test]
-    fn detects_centos_stream_by_name() {
-        let info = detect_os(
-            "NAME=\"CentOS Stream\"\nID=\"centos\"\nVERSION_ID=\"9\"\n",
-            "aarch64",
-        );
-        assert_eq!(info.distro, Distro::CentOSStream);
-        assert_eq!(info.version_major, 9);
-        assert!(!info.arch.is_x86());
-    }
-
-    #[test]
-    fn detects_rocky_and_debian_codename_fallback() {
-        let rocky = detect_os(
-            "NAME=\"Rocky Linux\"\nID=\"rocky\"\nVERSION_ID=\"9.4\"\n",
-            "x86_64",
-        );
-        assert_eq!(rocky.distro, Distro::Rocky);
-        assert_eq!(rocky.version_major, 9);
-
-        let debian = detect_os(
-            "PRETTY_NAME=\"Debian GNU/Linux 12\"\nID=debian\nVERSION_ID=\"12\"\n",
-            "x86_64",
-        );
-        assert_eq!(debian.distro, Distro::Debian);
-        assert_eq!(debian.codename, "bookworm");
-    }
-
-    #[test]
-    fn rejects_unknown_distribution() {
-        let root = temp_root("NAME=Unknown\nID=unknownos\n");
-        let result = detect_with_arch(&root, "x86_64");
-        match result {
-            Err(Error::Unsupported(message)) => {
-                assert!(message.contains("unsupported system: Unknown"));
-            }
-            other => panic!("expected unsupported error, got {other:?}"),
-        }
-        fs::remove_dir_all(&root).expect("cleanup temp root");
-    }
-
-    #[test]
-    fn reports_unsupported_system_without_os_release() {
-        let root = std::env::temp_dir().join(format!(
-            "mirrorctl-test-missing-{}-{}",
-            std::process::id(),
-            COUNTER.fetch_add(1, Ordering::SeqCst)
-        ));
-        fs::create_dir_all(&root).expect("create empty root");
-        let result = detect_with_arch(&root, "x86_64");
-        match result {
-            Err(Error::Unsupported(message)) => {
-                assert!(message.starts_with("unsupported system: "));
-            }
-            other => panic!("expected unsupported error, got {other:?}"),
-        }
-        fs::remove_dir_all(&root).expect("cleanup temp root");
-    }
-}
+#[path = "detect_tests.rs"]
+mod tests;

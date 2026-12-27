@@ -1,4 +1,4 @@
-//! Debian 系（Debian/Ubuntu/Kali/Deepin）apt 源换源计划。
+//! Debian 系（Debian/Ubuntu/Zorin/Kali/Deepin/openKylin）apt 源换源计划。
 
 use std::path::Path;
 
@@ -66,7 +66,9 @@ fn apt_spec(sys: &SystemInfo, endpoint: &Endpoint) -> Result<AptSpec> {
                 signed_by: "/usr/share/keyrings/debian-archive-keyring.gpg".to_string(),
             })
         }
-        Distro::Ubuntu => Ok(ubuntu_spec(&url, &endpoint.security_url(), &codename)),
+        Distro::Ubuntu | Distro::Zorin => {
+            Ok(ubuntu_spec(&url, &endpoint.security_url(), &codename))
+        }
         Distro::Kali => Ok(AptSpec {
             url,
             security_url: None,
@@ -89,6 +91,19 @@ fn apt_spec(sys: &SystemInfo, endpoint: &Endpoint) -> Result<AptSpec> {
             }
             .to_string(),
             signed_by: "/usr/share/keyrings/deepin-archive-keyring.gpg".to_string(),
+        }),
+        Distro::OpenKylin => Ok(AptSpec {
+            url,
+            security_url: None,
+            suites: vec![
+                codename.clone(),
+                format!("{codename}-security"),
+                format!("{codename}-updates"),
+            ],
+            security_suite: None,
+            disabled_suites: Vec::new(),
+            components: "main cross pty".to_string(),
+            signed_by: "/etc/apt/trusted.gpg.d/openkylin-archive-keyring.gpg".to_string(),
         }),
         other => Err(Error::unsupported(format!(
             "unsupported apt distribution: {}",
@@ -190,5 +205,54 @@ mod tests {
         assert_eq!(changes[1].path, SOURCES_LIST);
         assert!(!files::has_active_lines(&changes[1].content));
         std::fs::remove_dir_all(&root).expect("cleanup");
+    }
+
+    #[test]
+    fn zorin_uses_ubuntu_repository_layout() {
+        let sys = SystemInfo {
+            distro: Distro::Zorin,
+            name: "Zorin OS".to_string(),
+            version_id: "18".to_string(),
+            version_major: 18,
+            codename: "noble".to_string(),
+            ubuntu_codename: None,
+            debian_codename: None,
+            arch: Arch::X86_64,
+        };
+        let endpoint = build_endpoint(&sys, "mirrors.aliyun.com", Protocol::Https);
+        let changes = plan(&sys, &endpoint, Path::new("/nonexistent-root")).expect("plan");
+        assert_eq!(changes[0].path, SOURCES_LIST);
+        assert!(changes[0].content.contains(
+            "deb https://mirrors.aliyun.com/ubuntu/ noble main restricted universe multiverse"
+        ));
+        assert!(changes[0].content.contains(
+            "deb https://mirrors.aliyun.com/ubuntu/ noble-security main restricted universe multiverse"
+        ));
+    }
+
+    #[test]
+    fn openkylin_renders_security_and_updates_suites() {
+        let sys = SystemInfo {
+            distro: Distro::OpenKylin,
+            name: "openKylin".to_string(),
+            version_id: "2.0".to_string(),
+            version_major: 2,
+            codename: "nile".to_string(),
+            ubuntu_codename: None,
+            debian_codename: None,
+            arch: Arch::X86_64,
+        };
+        let endpoint = build_endpoint(&sys, "mirrors.aliyun.com", Protocol::Https);
+        let changes = plan(&sys, &endpoint, Path::new("/nonexistent-root")).expect("plan");
+        let content = &changes[0].content;
+        assert!(content.contains("deb https://mirrors.aliyun.com/openkylin/ nile main cross pty"));
+        assert!(
+            content
+                .contains("deb https://mirrors.aliyun.com/openkylin/ nile-security main cross pty")
+        );
+        assert!(
+            content
+                .contains("deb https://mirrors.aliyun.com/openkylin/ nile-updates main cross pty")
+        );
     }
 }

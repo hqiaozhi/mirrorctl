@@ -2,7 +2,7 @@
 
 Linux 通用发行版换源工具：自动识别系统、并发测速选择最快镜像并切换软件源，同时提供交互式终端界面。
 
-支持 Debian、Ubuntu、Kali、Linux Mint、Deepin、RHEL、CentOS、Rocky Linux、AlmaLinux、Oracle Linux、Fedora、openEuler、Anolis OS、OpenCloudOS、Arch Linux、Manjaro、Alpine、openSUSE Leap/Tumbleweed、Gentoo、Void Linux。
+支持 Debian、Ubuntu、Zorin OS、Kali、Linux Mint、Deepin、Raspberry Pi OS、openKylin、RHEL、CentOS、Rocky Linux、AlmaLinux、Oracle Linux、Fedora、openEuler、Anolis OS、OpenCloudOS、Arch Linux、Manjaro、Alpine、openSUSE Leap/Tumbleweed、Gentoo、Void Linux、NixOS。
 
 ## 构建
 
@@ -97,4 +97,4 @@ sudo mirrorctl --no-backup
 sudo mirrorctl tui -g edu -p https
 ```
 
-换源前原文件会备份到 `/var/backups/mirrorctl/`。TUI 内按键：`↑/↓` 或 `j/k` 选择，`Enter` 确认应用，`p` 切换协议，`r` 重新测速，`Tab` 切换分组，`q` 退出。
+换源前原文件会备份到 `/var/backups/mirrorctl/`。NixOS 换源会更新 `/etc/nix/nix.conf` 并执行 `nix-channel --add/--update` 切换频道。TUI 内按键：`↑/↓` 或 `j/k` 选择，`Enter` 确认应用，`p` 切换协议，`r` 重新测速，`Tab` 切换分组，`q` 退出。

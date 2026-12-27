@@ -6,7 +6,7 @@ use crate::system::{Distro, SystemInfo};
 pub fn repo_branch(sys: &SystemInfo, host: Option<&str>) -> String {
     match sys.distro {
         Distro::Debian => debian_main_branch(sys).to_string(),
-        Distro::Ubuntu => {
+        Distro::Ubuntu | Distro::Zorin => {
             if sys.arch.is_x86() {
                 "ubuntu"
             } else {
@@ -16,6 +16,9 @@ pub fn repo_branch(sys: &SystemInfo, host: Option<&str>) -> String {
         .to_string(),
         Distro::Kali => "kali".to_string(),
         Distro::LinuxMint => "linuxmint".to_string(),
+        Distro::RaspberryPiOs => "raspberrypi".to_string(),
+        Distro::OpenKylin => "openkylin".to_string(),
+        Distro::NixOS => "nix-channels".to_string(),
         Distro::Deepin => {
             if sys.version_major >= 25 && !sys.codename.is_empty() {
                 format!("deepin/{}", sys.codename.to_ascii_lowercase())
@@ -94,9 +97,14 @@ pub fn debian_security_branch(sys: &SystemInfo) -> String {
     }
 }
 
-/// Debian 大版本号：优先使用底层的 debian_codename。
+/// Debian 大版本号：优先使用底层的 debian_codename，其次按版本代号判断。
 pub fn debian_major(sys: &SystemInfo) -> u32 {
-    match sys.debian_codename.as_deref().unwrap_or("") {
+    let codename = sys
+        .debian_codename
+        .as_deref()
+        .filter(|value| !value.is_empty())
+        .unwrap_or(&sys.codename);
+    match codename {
         "jessie" => 8,
         "stretch" => 9,
         "buster" => 10,
@@ -144,5 +152,17 @@ mod tests {
         assert_eq!(repo_branch(&centos8, None), "centos-vault");
         let centos8_x86 = sys(Distro::CentOS, 8, Arch::X86_64);
         assert_eq!(repo_branch(&centos8_x86, None), "centos-vault");
+    }
+
+    #[test]
+    fn new_distros_map_mirror_branches() {
+        let zorin_arm = sys(Distro::Zorin, 18, Arch::Aarch64);
+        assert_eq!(repo_branch(&zorin_arm, None), "ubuntu-ports");
+        let rpi = sys(Distro::RaspberryPiOs, 12, Arch::Aarch64);
+        assert_eq!(repo_branch(&rpi, None), "raspberrypi");
+        let kylin = sys(Distro::OpenKylin, 2, Arch::X86_64);
+        assert_eq!(repo_branch(&kylin, None), "openkylin");
+        let nix = sys(Distro::NixOS, 25, Arch::X86_64);
+        assert_eq!(repo_branch(&nix, None), "nix-channels");
     }
 }
