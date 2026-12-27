@@ -84,7 +84,7 @@ linux-packages: bins
 	    'license: MIT' \
 	    'contents:' \
 	    '  - src: $(CURDIR)/$(DIST)/$(NAME)-$(VERSION)-linux-'"$$arch" \
-	    '    dst: /usr/bin/$(NAME)' \
+	    '    dst: /usr/local/bin/$(NAME)' \
 	    > "$$dir/nfpm.yaml"; \
 	  nfpm package --config "$$dir/nfpm.yaml" --packager deb --target "$(DIST)/$(NAME)_$(VERSION)_$$arch.deb"; \
 	  nfpm package --config "$$dir/nfpm.yaml" --packager rpm --target "$(DIST)/$(NAME)-$(VERSION)-$(RELEASE).$$rpmarch.rpm"; \
