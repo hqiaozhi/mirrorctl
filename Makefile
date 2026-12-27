@@ -21,8 +21,8 @@ ROUTER_NIGHTLY := nightly
 ROUTER_ENV := CARGO_PROFILE_RELEASE_OPT_LEVEL=z CARGO_PROFILE_RELEASE_CODEGEN_UNITS=1 CARGO_PROFILE_RELEASE_PANIC=abort
 # Zig 0.17 的 libzigc 与 rustc 的 strip 链接参数在 MIPS 目标下冲突，改为链接后由 rust-objcopy 去符号
 ROUTER_MIPS_ENV := $(ROUTER_ENV) CARGO_PROFILE_RELEASE_STRIP=none
-RUST_HOST := $(shell rustc +$(ROUTER_NIGHTLY) -vV | sed -n 's/^host: //p')
-RUST_OBJCOPY := $(shell rustc +$(ROUTER_NIGHTLY) --print sysroot)/lib/rustlib/$(RUST_HOST)/bin/rust-objcopy
+RUST_HOST = $(shell rustc +$(ROUTER_NIGHTLY) -vV | sed -n 's/^host: //p')
+RUST_OBJCOPY = $(shell rustc +$(ROUTER_NIGHTLY) --print sysroot)/lib/rustlib/$(RUST_HOST)/bin/rust-objcopy
 
 .PHONY: all clean bins packages linux-packages dmg msi router-toolchain router-bins
 
@@ -46,8 +46,10 @@ bins: clean
 	chmod +x $(DIST)/$(NAME)-$(VERSION)-linux-* $(DIST)/$(NAME)-$(VERSION)-darwin-*
 
 router-toolchain:
-	rustup toolchain install $(ROUTER_NIGHTLY) --profile minimal --component rust-src
-	rustup target add $(ROUTER_ARM64) $(ROUTER_ARMV7)
+	@rustup toolchain list | grep -q '^$(ROUTER_NIGHTLY)-' || rustup toolchain install $(ROUTER_NIGHTLY) --profile minimal --component rust-src
+	@rustup component list --toolchain $(ROUTER_NIGHTLY) --installed | grep -q '^rust-src' || rustup component add rust-src --toolchain $(ROUTER_NIGHTLY)
+	@rustup target list --installed | grep -qx '$(ROUTER_ARM64)' || rustup target add $(ROUTER_ARM64)
+	@rustup target list --installed | grep -qx '$(ROUTER_ARMV7)' || rustup target add $(ROUTER_ARMV7)
 
 router-bins: router-toolchain
 	@mkdir -p $(DIST)
