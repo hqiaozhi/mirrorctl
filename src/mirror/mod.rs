@@ -12,6 +12,6 @@ pub use branch::{debian_major, repo_branch};
 pub use endpoint::{
     Endpoint, OFFICIAL, Protocol, RepoBase, build_endpoint, normalize_host, official_endpoint,
 };
-pub use list::{Group, Mirror, find, known_hosts, mirrors};
+pub use list::{Group, Mirror, find, find_by_id, known_hosts, mirrors};
 pub use probe::{ProbeResult, ProbeStatus, fastest, measure_mirror, probe_all};
 pub use target::probe_paths;

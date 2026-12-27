@@ -40,421 +40,133 @@ impl Group {
 /// 一个镜像源条目。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Mirror {
-    pub host: &'static str,
+    pub id: &'static str,
     pub label: &'static str,
+    pub host: &'static str,
+}
+
+impl Mirror {
+    const fn new(id: &'static str, label: &'static str, host: &'static str) -> Self {
+        Self { id, label, host }
+    }
 }
 
 const DEFAULT_MIRRORS: &[Mirror] = &[
-    Mirror {
-        host: "mirrors.aliyun.com",
-        label: "阿里云",
-    },
-    Mirror {
-        host: "mirrors.tencent.com",
-        label: "腾讯云",
-    },
-    Mirror {
-        host: "mirrors.huaweicloud.com",
-        label: "华为云",
-    },
-    Mirror {
-        host: "mirrors.cmecloud.cn",
-        label: "移动云",
-    },
-    Mirror {
-        host: "mirrors.ctyun.cn",
-        label: "天翼云",
-    },
-    Mirror {
-        host: "mirrors.163.com",
-        label: "网易",
-    },
-    Mirror {
-        host: "mirrors.volces.com",
-        label: "火山引擎",
-    },
-    Mirror {
-        host: "mirrors.tuna.tsinghua.edu.cn",
-        label: "清华大学",
-    },
-    Mirror {
-        host: "mirrors.pku.edu.cn",
-        label: "北京大学",
-    },
-    Mirror {
-        host: "mirrors.zju.edu.cn",
-        label: "浙江大学",
-    },
-    Mirror {
-        host: "mirrors.nju.edu.cn",
-        label: "南京大学",
-    },
-    Mirror {
-        host: "mirror.lzu.edu.cn",
-        label: "兰州大学",
-    },
-    Mirror {
-        host: "mirror.sjtu.edu.cn",
-        label: "上海交通大学",
-    },
-    Mirror {
-        host: "mirrors.hust.edu.cn",
-        label: "华中科技大学",
-    },
-    Mirror {
-        host: "mirrors.ustc.edu.cn",
-        label: "中国科学技术大学",
-    },
-    Mirror {
-        host: "mirror.iscas.ac.cn",
-        label: "中科院软件所",
-    },
-    Mirror {
-        host: "mirrors.cstcloud.cn",
-        label: "中国科技云",
-    },
+    Mirror::new("aliyun", "阿里云", "mirrors.aliyun.com"),
+    Mirror::new("tencent", "腾讯云", "mirrors.tencent.com"),
+    Mirror::new("huaweicloud", "华为云", "mirrors.huaweicloud.com"),
+    Mirror::new("cmecloud", "移动云", "mirrors.cmecloud.cn"),
+    Mirror::new("ctyun", "天翼云", "mirrors.ctyun.cn"),
+    Mirror::new("netease", "网易", "mirrors.163.com"),
+    Mirror::new("volces", "火山引擎", "mirrors.volces.com"),
+    Mirror::new("tuna", "清华大学", "mirrors.tuna.tsinghua.edu.cn"),
+    Mirror::new("pku", "北京大学", "mirrors.pku.edu.cn"),
+    Mirror::new("zju", "浙江大学", "mirrors.zju.edu.cn"),
+    Mirror::new("nju", "南京大学", "mirrors.nju.edu.cn"),
+    Mirror::new("lzu", "兰州大学", "mirror.lzu.edu.cn"),
+    Mirror::new("sjtu", "上海交通大学", "mirror.sjtu.edu.cn"),
+    Mirror::new("hust", "华中科技大学", "mirrors.hust.edu.cn"),
+    Mirror::new("ustc", "中国科学技术大学", "mirrors.ustc.edu.cn"),
+    Mirror::new("iscas", "中科院软件所", "mirror.iscas.ac.cn"),
+    Mirror::new("cstcloud", "中国科技云", "mirrors.cstcloud.cn"),
 ];
 
 const EDU_MIRRORS: &[Mirror] = &[
-    Mirror {
-        host: "mirrors.pku.edu.cn",
-        label: "北京大学",
-    },
-    Mirror {
-        host: "mirrors.bfsu.edu.cn",
-        label: "北京外国语大学",
-    },
-    Mirror {
-        host: "mirrors.cqu.edu.cn",
-        label: "重庆大学",
-    },
-    Mirror {
-        host: "mirrors.cqupt.edu.cn",
-        label: "重庆邮电大学",
-    },
-    Mirror {
-        host: "mirrors.hust.edu.cn",
-        label: "华中科技大学",
-    },
-    Mirror {
-        host: "mirrors.jlu.edu.cn",
-        label: "吉林大学",
-    },
-    Mirror {
-        host: "mirrors.jcut.edu.cn",
-        label: "江苏科技大学",
-    },
-    Mirror {
-        host: "mirror.lzu.edu.cn",
-        label: "兰州大学",
-    },
-    Mirror {
-        host: "mirrors.nju.edu.cn",
-        label: "南京大学",
-    },
-    Mirror {
-        host: "mirrors.njtech.edu.cn",
-        label: "南京工业大学",
-    },
-    Mirror {
-        host: "mirrors.njupt.edu.cn",
-        label: "南京邮电大学",
-    },
-    Mirror {
-        host: "mirrors.sustech.edu.cn",
-        label: "南方科技大学",
-    },
-    Mirror {
-        host: "mirror.nyist.edu.cn",
-        label: "南阳理工学院",
-    },
-    Mirror {
-        host: "mirrors.qlu.edu.cn",
-        label: "齐鲁工业大学",
-    },
-    Mirror {
-        host: "mirrors.tuna.tsinghua.edu.cn",
-        label: "清华大学",
-    },
-    Mirror {
-        host: "mirrors.sdu.edu.cn",
-        label: "山东大学",
-    },
-    Mirror {
-        host: "mirror.sjtu.edu.cn",
-        label: "上海交通大学",
-    },
-    Mirror {
-        host: "mirrors.sjtug.sjtu.edu.cn",
-        label: "上海交通大学 SJTUG",
-    },
-    Mirror {
-        host: "mirrors.wsyu.edu.cn",
-        label: "武昌首义学院",
-    },
-    Mirror {
-        host: "mirrors.xjtu.edu.cn",
-        label: "西安交通大学",
-    },
-    Mirror {
-        host: "mirrors.nwafu.edu.cn",
-        label: "西北农林科技大学",
-    },
-    Mirror {
-        host: "mirrors.zju.edu.cn",
-        label: "浙江大学",
-    },
-    Mirror {
-        host: "mirrors.ustc.edu.cn",
-        label: "中国科学技术大学",
-    },
-    Mirror {
-        host: "mirrors.cernet.edu.cn",
-        label: "中国教育和科研计算机网",
-    },
+    Mirror::new("pku", "北京大学", "mirrors.pku.edu.cn"),
+    Mirror::new("bfsu", "北京外国语大学", "mirrors.bfsu.edu.cn"),
+    Mirror::new("cqu", "重庆大学", "mirrors.cqu.edu.cn"),
+    Mirror::new("cqupt", "重庆邮电大学", "mirrors.cqupt.edu.cn"),
+    Mirror::new("hust", "华中科技大学", "mirrors.hust.edu.cn"),
+    Mirror::new("jlu", "吉林大学", "mirrors.jlu.edu.cn"),
+    Mirror::new("jcut", "江苏科技大学", "mirrors.jcut.edu.cn"),
+    Mirror::new("lzu", "兰州大学", "mirror.lzu.edu.cn"),
+    Mirror::new("nju", "南京大学", "mirrors.nju.edu.cn"),
+    Mirror::new("njtech", "南京工业大学", "mirrors.njtech.edu.cn"),
+    Mirror::new("njupt", "南京邮电大学", "mirrors.njupt.edu.cn"),
+    Mirror::new("sustech", "南方科技大学", "mirrors.sustech.edu.cn"),
+    Mirror::new("nyist", "南阳理工学院", "mirror.nyist.edu.cn"),
+    Mirror::new("qlu", "齐鲁工业大学", "mirrors.qlu.edu.cn"),
+    Mirror::new("tuna", "清华大学", "mirrors.tuna.tsinghua.edu.cn"),
+    Mirror::new("sdu", "山东大学", "mirrors.sdu.edu.cn"),
+    Mirror::new("sjtu", "上海交通大学", "mirror.sjtu.edu.cn"),
+    Mirror::new("sjtug", "上海交通大学 SJTUG", "mirrors.sjtug.sjtu.edu.cn"),
+    Mirror::new("wsyu", "武昌首义学院", "mirrors.wsyu.edu.cn"),
+    Mirror::new("xjtu", "西安交通大学", "mirrors.xjtu.edu.cn"),
+    Mirror::new("nwafu", "西北农林科技大学", "mirrors.nwafu.edu.cn"),
+    Mirror::new("zju", "浙江大学", "mirrors.zju.edu.cn"),
+    Mirror::new("ustc", "中国科学技术大学", "mirrors.ustc.edu.cn"),
+    Mirror::new("cernet", "中国教育和科研计算机网", "mirrors.cernet.edu.cn"),
 ];
 
 const ABROAD_MIRRORS: &[Mirror] = &[
-    Mirror {
-        host: "mirrors.xtom.hk",
-        label: "xtom.hk",
-    },
-    Mirror {
-        host: "mirror.01link.hk",
-        label: "01link.hk",
-    },
-    Mirror {
-        host: "download.nus.edu.sg/mirror",
-        label: "NUS Singapore",
-    },
-    Mirror {
-        host: "mirror.sg.gs",
-        label: "sg.gs",
-    },
-    Mirror {
-        host: "mirrors.xtom.sg",
-        label: "xtom.sg",
-    },
-    Mirror {
-        host: "free.nchc.org.tw",
-        label: "NCHC Taiwan",
-    },
-    Mirror {
-        host: "mirror.ossplanet.net",
-        label: "ossplanet",
-    },
-    Mirror {
-        host: "linux.cs.nycu.edu.tw",
-        label: "NYCU",
-    },
-    Mirror {
-        host: "mirror.twds.com.tw",
-        label: "twds.com.tw",
-    },
-    Mirror {
-        host: "mirror.siwoo.org",
-        label: "siwoo.org",
-    },
-    Mirror {
-        host: "ftp.kaist.ac.kr",
-        label: "KAIST",
-    },
-    Mirror {
-        host: "mirror.elice.io",
-        label: "elice.io",
-    },
-    Mirror {
-        host: "ftp.udx.icscoe.jp/Linux",
-        label: "icscoe.jp",
-    },
-    Mirror {
-        host: "ftp.jaist.ac.jp/pub/Linux",
-        label: "JAIST",
-    },
-    Mirror {
-        host: "linux2.yz.yamagata-u.ac.jp/pub/Linux",
-        label: "Yamagata",
-    },
-    Mirror {
-        host: "mirrors.xtom.jp",
-        label: "xtom.jp",
-    },
-    Mirror {
-        host: "mirror.hashy0917.net",
-        label: "hashy0917",
-    },
-    Mirror {
-        host: "mirrors.gbnetwork.com",
-        label: "gbnetwork",
-    },
-    Mirror {
-        host: "mirror.kku.ac.th",
-        label: "KKU",
-    },
-    Mirror {
-        host: "mirror.vorboss.net",
-        label: "vorboss",
-    },
-    Mirror {
-        host: "mirror.dogado.de",
-        label: "dogado.de",
-    },
-    Mirror {
-        host: "mirrors.xtom.de",
-        label: "xtom.de",
-    },
-    Mirror {
-        host: "ftp.halifax.rwth-aachen.de",
-        label: "RWTH Aachen",
-    },
-    Mirror {
-        host: "ftp.agdsn.de",
-        label: "AG DSN",
-    },
-    Mirror {
-        host: "mirror.in2p3.fr/pub/linux",
-        label: "IN2P3",
-    },
-    Mirror {
-        host: "mirrors.ircam.fr/pub",
-        label: "IRCAM",
-    },
-    Mirror {
-        host: "eclats.crans.org",
-        label: "CRANS",
-    },
-    Mirror {
-        host: "ftp.crihan.fr",
-        label: "CRIHAN",
-    },
-    Mirror {
-        host: "mirrors.xtom.nl",
-        label: "xtom.nl",
-    },
-    Mirror {
-        host: "eu.edge.kernel.org",
-        label: "kernel.org EU",
-    },
-    Mirror {
-        host: "mirrors.xtom.ee",
-        label: "xtom.ee",
-    },
-    Mirror {
-        host: "mirror.netsite.dk",
-        label: "netsite.dk",
-    },
-    Mirror {
-        host: "mirrors.dotsrc.org",
-        label: "dotsrc.org",
-    },
-    Mirror {
-        host: "mirror.accum.se",
-        label: "accum.se",
-    },
-    Mirror {
-        host: "ftp.lysator.liu.se",
-        label: "Lysator",
-    },
-    Mirror {
-        host: "mirror.yandex.ru",
-        label: "Yandex",
-    },
-    Mirror {
-        host: "ftp.belnet.be/mirror",
-        label: "Belnet",
-    },
-    Mirror {
-        host: "ftp.fi.muni.cz/pub/linux",
-        label: "MUNI",
-    },
-    Mirror {
-        host: "ftp.sh.cvut.cz",
-        label: "CVUT",
-    },
-    Mirror {
-        host: "mirror.karneval.cz/pub/linux",
-        label: "Karneval",
-    },
-    Mirror {
-        host: "mirrors.kernel.org",
-        label: "kernel.org",
-    },
-    Mirror {
-        host: "mirrors.mit.edu",
-        label: "MIT",
-    },
-    Mirror {
-        host: "mirror.math.princeton.edu/pub",
-        label: "Princeton",
-    },
-    Mirror {
-        host: "ftp-chi.osuosl.org/pub",
-        label: "OSUOSL",
-    },
-    Mirror {
-        host: "mirror.fcix.net",
-        label: "FCIX",
-    },
-    Mirror {
-        host: "mirrors.xtom.com",
-        label: "xtom.com",
-    },
-    Mirror {
-        host: "mirror.steadfast.net",
-        label: "Steadfast",
-    },
-    Mirror {
-        host: "mirror.it.ubc.ca",
-        label: "UBC",
-    },
-    Mirror {
-        host: "mirror.xenyth.net",
-        label: "xenyth.net",
-    },
-    Mirror {
-        host: "mirrors.switch.ca",
-        label: "Switch",
-    },
-    Mirror {
-        host: "mirror.pop-sc.rnp.br/mirror",
-        label: "RNP",
-    },
-    Mirror {
-        host: "mirror.uepg.br",
-        label: "UEPG",
-    },
-    Mirror {
-        host: "gsl-syd.mm.fcix.net",
-        label: "FCIX Sydney",
-    },
-    Mirror {
-        host: "mirror.aarnet.edu.au/pub",
-        label: "AARNet",
-    },
-    Mirror {
-        host: "mirror.datamossa.io",
-        label: "DataMossa",
-    },
-    Mirror {
-        host: "mirror.amaze.com.au",
-        label: "Amaze",
-    },
-    Mirror {
-        host: "mirrors.xtom.au",
-        label: "xtom.au",
-    },
-    Mirror {
-        host: "mirror.fsmg.org.nz",
-        label: "FSMG",
-    },
-    Mirror {
-        host: "mirror.liquidtelecom.com",
-        label: "Liquid Telecom",
-    },
-    Mirror {
-        host: "mirror.dimensiondata.com",
-        label: "Dimension Data",
-    },
+    Mirror::new("xtom-hk", "xtom.hk", "mirrors.xtom.hk"),
+    Mirror::new("01link-hk", "01link.hk", "mirror.01link.hk"),
+    Mirror::new("nus-sg", "NUS Singapore", "download.nus.edu.sg/mirror"),
+    Mirror::new("sg-gs", "sg.gs", "mirror.sg.gs"),
+    Mirror::new("xtom-sg", "xtom.sg", "mirrors.xtom.sg"),
+    Mirror::new("nchc", "NCHC Taiwan", "free.nchc.org.tw"),
+    Mirror::new("ossplanet", "ossplanet", "mirror.ossplanet.net"),
+    Mirror::new("nycu", "NYCU", "linux.cs.nycu.edu.tw"),
+    Mirror::new("twds", "twds.com.tw", "mirror.twds.com.tw"),
+    Mirror::new("siwoo", "siwoo.org", "mirror.siwoo.org"),
+    Mirror::new("kaist", "KAIST", "ftp.kaist.ac.kr"),
+    Mirror::new("elice", "elice.io", "mirror.elice.io"),
+    Mirror::new("icscoe", "icscoe.jp", "ftp.udx.icscoe.jp/Linux"),
+    Mirror::new("jaist", "JAIST", "ftp.jaist.ac.jp/pub/Linux"),
+    Mirror::new(
+        "yamagata",
+        "Yamagata",
+        "linux2.yz.yamagata-u.ac.jp/pub/Linux",
+    ),
+    Mirror::new("xtom-jp", "xtom.jp", "mirrors.xtom.jp"),
+    Mirror::new("hashy0917", "hashy0917", "mirror.hashy0917.net"),
+    Mirror::new("gbnetwork", "gbnetwork", "mirrors.gbnetwork.com"),
+    Mirror::new("kku", "KKU", "mirror.kku.ac.th"),
+    Mirror::new("vorboss", "vorboss", "mirror.vorboss.net"),
+    Mirror::new("dogado", "dogado.de", "mirror.dogado.de"),
+    Mirror::new("xtom-de", "xtom.de", "mirrors.xtom.de"),
+    Mirror::new("rwth", "RWTH Aachen", "ftp.halifax.rwth-aachen.de"),
+    Mirror::new("agdsn", "AG DSN", "ftp.agdsn.de"),
+    Mirror::new("in2p3", "IN2P3", "mirror.in2p3.fr/pub/linux"),
+    Mirror::new("ircam", "IRCAM", "mirrors.ircam.fr/pub"),
+    Mirror::new("crans", "CRANS", "eclats.crans.org"),
+    Mirror::new("crihan", "CRIHAN", "ftp.crihan.fr"),
+    Mirror::new("xtom-nl", "xtom.nl", "mirrors.xtom.nl"),
+    Mirror::new("kernel-eu", "kernel.org EU", "eu.edge.kernel.org"),
+    Mirror::new("xtom-ee", "xtom.ee", "mirrors.xtom.ee"),
+    Mirror::new("netsite", "netsite.dk", "mirror.netsite.dk"),
+    Mirror::new("dotsrc", "dotsrc.org", "mirrors.dotsrc.org"),
+    Mirror::new("accum", "accum.se", "mirror.accum.se"),
+    Mirror::new("lysator", "Lysator", "ftp.lysator.liu.se"),
+    Mirror::new("yandex", "Yandex", "mirror.yandex.ru"),
+    Mirror::new("belnet", "Belnet", "ftp.belnet.be/mirror"),
+    Mirror::new("muni", "MUNI", "ftp.fi.muni.cz/pub/linux"),
+    Mirror::new("cvut", "CVUT", "ftp.sh.cvut.cz"),
+    Mirror::new("karneval", "Karneval", "mirror.karneval.cz/pub/linux"),
+    Mirror::new("kernel", "kernel.org", "mirrors.kernel.org"),
+    Mirror::new("mit", "MIT", "mirrors.mit.edu"),
+    Mirror::new("princeton", "Princeton", "mirror.math.princeton.edu/pub"),
+    Mirror::new("osuosl", "OSUOSL", "ftp-chi.osuosl.org/pub"),
+    Mirror::new("fcix", "FCIX", "mirror.fcix.net"),
+    Mirror::new("xtom-us", "xtom.com", "mirrors.xtom.com"),
+    Mirror::new("steadfast", "Steadfast", "mirror.steadfast.net"),
+    Mirror::new("ubc", "UBC", "mirror.it.ubc.ca"),
+    Mirror::new("xenyth", "xenyth.net", "mirror.xenyth.net"),
+    Mirror::new("switch", "Switch", "mirrors.switch.ca"),
+    Mirror::new("rnp", "RNP", "mirror.pop-sc.rnp.br/mirror"),
+    Mirror::new("uepg", "UEPG", "mirror.uepg.br"),
+    Mirror::new("fcix-syd", "FCIX Sydney", "gsl-syd.mm.fcix.net"),
+    Mirror::new("aarnet", "AARNet", "mirror.aarnet.edu.au/pub"),
+    Mirror::new("datamossa", "DataMossa", "mirror.datamossa.io"),
+    Mirror::new("amaze", "Amaze", "mirror.amaze.com.au"),
+    Mirror::new("xtom-au", "xtom.au", "mirrors.xtom.au"),
+    Mirror::new("fsmg", "FSMG", "mirror.fsmg.org.nz"),
+    Mirror::new("liquid", "Liquid Telecom", "mirror.liquidtelecom.com"),
+    Mirror::new(
+        "dimensiondata",
+        "Dimension Data",
+        "mirror.dimensiondata.com",
+    ),
 ];
 
 /// 返回指定分组的镜像列表。
@@ -474,6 +186,14 @@ pub fn find(host: &str) -> Option<&'static Mirror> {
         .find(|mirror| mirror.host == host)
 }
 
+/// 在所有分组中按 id 查找镜像（忽略大小写）。
+pub fn find_by_id(id: &str) -> Option<&'static Mirror> {
+    Group::all()
+        .into_iter()
+        .flat_map(mirrors)
+        .find(|mirror| mirror.id.eq_ignore_ascii_case(id))
+}
+
 /// 所有分组去重后的 host 列表，用于自选未收录的镜像校验。
 pub fn known_hosts() -> Vec<&'static str> {
     let mut hosts = Vec::new();
@@ -485,4 +205,39 @@ pub fn known_hosts() -> Vec<&'static str> {
         }
     }
     hosts
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ids_are_unique_and_consistent() {
+        let mut seen: Vec<(&'static str, &'static str)> = Vec::new();
+        for mirror in Group::all().into_iter().flat_map(mirrors) {
+            match seen.iter().find(|(id, _)| *id == mirror.id) {
+                Some((_, host)) => {
+                    assert_eq!(*host, mirror.host, "id {} maps to two hosts", mirror.id);
+                }
+                None => seen.push((mirror.id, mirror.host)),
+            }
+        }
+    }
+
+    #[test]
+    fn finds_mirror_by_id_case_insensitively() {
+        let mirror = find_by_id("ALIYUN").expect("aliyun source");
+        assert_eq!(mirror.host, "mirrors.aliyun.com");
+        assert!(find_by_id("nonexistent-id").is_none());
+    }
+
+    #[test]
+    fn known_hosts_are_deduplicated() {
+        let hosts = known_hosts();
+        let mut sorted = hosts.clone();
+        sorted.sort_unstable();
+        sorted.dedup();
+        assert_eq!(hosts.len(), sorted.len());
+        assert!(hosts.contains(&"mirrors.aliyun.com"));
+    }
 }

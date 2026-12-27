@@ -7,8 +7,8 @@ use crate::cli::args::{Cli, Command, SwitchOptions, TuiArgs};
 use crate::errors::{Error, Result};
 use crate::logger;
 use crate::mirror::{
-    Endpoint, Group, Protocol, build_endpoint, fastest, mirrors, official_endpoint, probe_all,
-    probe_paths,
+    Endpoint, Group, OFFICIAL, Protocol, build_endpoint, fastest, find_by_id, known_hosts, mirrors,
+    official_endpoint, probe_all, probe_paths,
 };
 use crate::source::{ApplyOptions, SwitchPlan, apply, build_plan, ensure_root};
 use crate::system::{SystemInfo, detect};
@@ -44,13 +44,49 @@ fn parse_common(raw_group: &str, raw_protocol: &str) -> Result<(Group, Protocol)
     Ok((group, protocol))
 }
 
+fn resolve_protocol(options: &SwitchOptions) -> Result<Protocol> {
+    if options.http {
+        return Ok(Protocol::Http);
+    }
+    if options.https {
+        return Ok(Protocol::Https);
+    }
+    match options.protocol.as_deref() {
+        Some(raw) => Protocol::parse(raw).ok_or_else(|| {
+            Error::Input(format!("invalid protocol '{raw}' (expected https or http)"))
+        }),
+        None => Ok(Protocol::Https),
+    }
+}
+
+fn resolve_group(raw: Option<&str>) -> Result<Option<Group>> {
+    match raw {
+        None => Ok(None),
+        Some(value) => Group::parse(value).map(Some).ok_or_else(|| {
+            Error::Input(format!(
+                "invalid group '{value}' (expected default, edu or abroad)"
+            ))
+        }),
+    }
+}
+
 fn run_auto(options: &SwitchOptions) -> Result<()> {
+    let protocol = resolve_protocol(options)?;
+    if options.list {
+        print_sources(options, protocol)?;
+        return Ok(());
+    }
     if options.mirror.is_some() && options.official {
         return Err(Error::Input(
             "--mirror and --official cannot be used together".to_string(),
         ));
     }
-    let (group, protocol) = parse_common(&options.group, &options.protocol)?;
+    if options.use_source.is_some() && options.official {
+        return Err(Error::Input(
+            "--use and --official cannot be used together".to_string(),
+        ));
+    }
+    let group = resolve_group(options.group.as_deref())?;
     let root = options.root.as_path();
     let sys = detect(root)?;
     logger::info(&format!("detected system: {}", sys.summary()));
@@ -88,11 +124,29 @@ fn run_auto(options: &SwitchOptions) -> Result<()> {
 fn choose_endpoint(
     sys: &SystemInfo,
     options: &SwitchOptions,
-    group: Group,
+    group: Option<Group>,
     protocol: Protocol,
 ) -> Result<Endpoint> {
     if options.official {
         return Ok(official_endpoint(sys, protocol));
+    }
+    if let Some(id) = &options.use_source {
+        let id = id.trim();
+        if id.is_empty() {
+            return Err(Error::Input(
+                "--use requires a non-empty source id".to_string(),
+            ));
+        }
+        if id.eq_ignore_ascii_case(OFFICIAL) {
+            return Ok(official_endpoint(sys, protocol));
+        }
+        let mirror = find_by_id(id).ok_or_else(|| {
+            Error::Input(format!(
+                "unknown source id '{id}', run 'mirrorctl --list' to see available sources"
+            ))
+        })?;
+        logger::info(&format!("using source: {} ({})", mirror.id, mirror.label));
+        return Ok(build_endpoint(sys, mirror.host, protocol));
     }
     if let Some(host) = &options.mirror {
         if host.trim().is_empty() {
@@ -100,25 +154,89 @@ fn choose_endpoint(
         }
         return Ok(build_endpoint(sys, host, protocol));
     }
-    let candidates: Vec<String> = mirrors(group)
-        .iter()
-        .map(|mirror| mirror.host.to_string())
-        .collect();
+    // 未指定分组时并发探测全部镜像，选择最快的源。
+    let (candidates, scope) = match group {
+        Some(group) => (
+            mirrors(group)
+                .iter()
+                .map(|mirror| mirror.host.to_string())
+                .collect::<Vec<_>>(),
+            format!("group '{}'", group.label()),
+        ),
+        None => (
+            known_hosts().into_iter().map(String::from).collect(),
+            "all groups".to_string(),
+        ),
+    };
     logger::info(&format!(
-        "testing {} mirrors in group '{}'...",
+        "testing {} mirrors in {}...",
         candidates.len(),
-        group.label()
+        scope
     ));
     let results = probe_all(&candidates, |host| probe_paths(sys, host), PROBE_TIMEOUT);
-    let best = fastest(&results).ok_or_else(|| {
-        Error::NoMirror(format!(
-            "no reachable mirror found in group '{}'",
-            group.label()
-        ))
-    })?;
+    let best = fastest(&results)
+        .ok_or_else(|| Error::NoMirror(format!("no reachable mirror found in {scope}")))?;
     let score = best.total_ms.or(best.latency_ms).unwrap_or(0);
     logger::info(&format!("fastest mirror: {} ({score} ms)", best.host));
     Ok(build_endpoint(sys, &best.host, protocol))
+}
+
+fn print_sources(options: &SwitchOptions, protocol: Protocol) -> Result<()> {
+    let selected = resolve_group(options.group.as_deref())?;
+    // 非 Linux 环境无法解析发行版分支，地址退化为通用主机地址。
+    let system = detect(&options.root).ok();
+    let groups: Vec<Group> = match selected {
+        Some(group) => vec![group],
+        None => Group::all().to_vec(),
+    };
+    for group in groups {
+        println!("== {} ==", group.label());
+        println!(
+            "{}{}{}",
+            pad_column("ID", 20),
+            pad_column("NAME", 24),
+            "ADDRESS"
+        );
+        for mirror in mirrors(group) {
+            let address = match &system {
+                Some(sys) => build_endpoint(sys, mirror.host, protocol).main_url(),
+                None => format!("{}://{}", protocol.as_str(), mirror.host),
+            };
+            println!(
+                "{}{}{}",
+                pad_column(mirror.id, 20),
+                pad_column(mirror.label, 24),
+                address
+            );
+        }
+        println!();
+    }
+    println!("== official ==");
+    println!(
+        "{}{}{}",
+        pad_column("ID", 20),
+        pad_column("NAME", 24),
+        "ADDRESS"
+    );
+    let official_address = match &system {
+        Some(sys) => official_endpoint(sys, protocol).main_url(),
+        None => "unavailable (system not detected)".to_string(),
+    };
+    println!(
+        "{}{}{}",
+        pad_column(OFFICIAL, 20),
+        pad_column("Official", 24),
+        official_address
+    );
+    Ok(())
+}
+
+fn pad_column(text: &str, width: usize) -> String {
+    let mut display_width = 0usize;
+    for ch in text.chars() {
+        display_width += if (ch as u32) >= 0x2E80 { 2 } else { 1 };
+    }
+    format!("{text}{}", " ".repeat(width.saturating_sub(display_width)))
 }
 
 fn print_plan(plan: &SwitchPlan) {
@@ -129,5 +247,51 @@ fn print_plan(plan: &SwitchPlan) {
     for change in &plan.changes {
         println!("==== {} ====", change.path);
         print!("{}", change.content);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use clap::Parser;
+
+    fn options_from(args: &[&str]) -> SwitchOptions {
+        Cli::try_parse_from(args).expect("parse cli").options
+    }
+
+    #[test]
+    fn protocol_defaults_to_https() {
+        assert_eq!(
+            resolve_protocol(&options_from(&["mirrorctl"])).expect("protocol"),
+            Protocol::Https
+        );
+    }
+
+    #[test]
+    fn protocol_flag_selects_http() {
+        assert_eq!(
+            resolve_protocol(&options_from(&["mirrorctl", "-u", "aliyun", "--http"]))
+                .expect("protocol"),
+            Protocol::Http
+        );
+    }
+
+    #[test]
+    fn protocol_flag_selects_https_and_legacy_option() {
+        assert_eq!(
+            resolve_protocol(&options_from(&["mirrorctl", "-u", "aliyun", "--https"]))
+                .expect("protocol"),
+            Protocol::Https
+        );
+        assert_eq!(
+            resolve_protocol(&options_from(&["mirrorctl", "-p", "http"])).expect("protocol"),
+            Protocol::Http
+        );
+    }
+
+    #[test]
+    fn pads_wide_characters() {
+        assert_eq!(pad_column("ID", 6), "ID    ");
+        assert_eq!(pad_column("阿里", 6), "阿里  ");
     }
 }

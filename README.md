@@ -1,6 +1,6 @@
 # mirrorctl
 
-Linux 通用发行版换源工具：自动识别系统、测速选择最快镜像并切换软件源，同时提供交互式终端界面。
+Linux 通用发行版换源工具：自动识别系统、并发测速选择最快镜像并切换软件源，同时提供交互式终端界面。
 
 支持 Debian、Ubuntu、Kali、Linux Mint、Deepin、RHEL、CentOS、Rocky Linux、AlmaLinux、Oracle Linux、Fedora、openEuler、Anolis OS、OpenCloudOS、Arch Linux、Manjaro、Alpine、openSUSE Leap/Tumbleweed、Gentoo、Void Linux。
 
@@ -25,7 +25,7 @@ sudo rpm -i dist/mirrorctl-0.1.0-1.x86_64.rpm
 
 ## 使用
 
-自动探测最快镜像并切换软件源（需要 root 权限）：
+自动并发探测全部镜像，选择最快源并以 https 模式切换（需要 root 权限）：
 
 ```sh
 sudo mirrorctl
@@ -38,6 +38,25 @@ mirrorctl -h
 mirrorctl --version
 ```
 
+查看可选源（显示 ID、名称、地址）：
+
+```sh
+mirrorctl -l
+mirrorctl --list
+
+# 只看某个分组，或查看 http 地址
+mirrorctl -l -g edu
+mirrorctl -l --http
+```
+
+按 ID 切换源（默认使用 https，可搭配 `--http` / `--https`）：
+
+```sh
+sudo mirrorctl -u aliyun
+sudo mirrorctl --use tuna --http
+sudo mirrorctl -u official
+```
+
 启动交互式换源界面：
 
 ```sh
@@ -47,13 +66,15 @@ sudo mirrorctl tui
 常用选项：
 
 ```sh
-# 指定镜像分组：default（默认）、edu（教育网）、abroad（海外）
+# 限定镜像分组：default（默认）、edu（教育网）、abroad（海外）；不指定时探测全部
 sudo mirrorctl -g edu
 
 # 指定协议：https（默认）或 http
 sudo mirrorctl -p http
+sudo mirrorctl --http
+sudo mirrorctl --https
 
-# 跳过测速，使用指定镜像
+# 跳过测速，使用指定镜像主机
 sudo mirrorctl -m mirrors.ustc.edu.cn
 
 # 恢复官方源
