@@ -7,8 +7,8 @@ use crate::cli::args::{Cli, Command, SwitchOptions, TuiArgs};
 use crate::errors::{Error, Result};
 use crate::logger;
 use crate::mirror::{
-    Endpoint, Group, OFFICIAL, Protocol, build_endpoint, fastest, find_by_id, known_hosts, mirrors,
-    official_endpoint, probe_all, probe_paths,
+    Endpoint, Group, OFFICIAL, Protocol, build_endpoint, fastest, filter_rsync_capable, find_by_id,
+    known_hosts, mirrors, official_endpoint, probe_all, probe_paths,
 };
 use crate::source::{ApplyOptions, SwitchPlan, apply, build_plan, ensure_root};
 use crate::system::{Distro, SystemInfo, detect};
@@ -177,7 +177,10 @@ fn choose_endpoint(
         candidates.len(),
         scope
     ));
-    let results = probe_all(&candidates, |host| probe_paths(sys, host), PROBE_TIMEOUT);
+    let mut results = probe_all(&candidates, |host| probe_paths(sys, host), PROBE_TIMEOUT);
+    if sys.distro == Distro::Gentoo {
+        filter_rsync_capable(&mut results, "gentoo-portage", PROBE_TIMEOUT);
+    }
     let best = fastest(&results)
         .ok_or_else(|| Error::NoMirror(format!("no reachable mirror found in {scope}")))?;
     let score = best.total_ms.or(best.latency_ms).unwrap_or(0);

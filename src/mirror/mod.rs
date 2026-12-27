@@ -13,5 +13,7 @@ pub use endpoint::{
     Endpoint, OFFICIAL, Protocol, RepoBase, build_endpoint, normalize_host, official_endpoint,
 };
 pub use list::{Group, Mirror, find, find_by_id, known_hosts, mirrors};
-pub use probe::{ProbeResult, ProbeStatus, fastest, measure_mirror, probe_all};
+pub use probe::{
+    ProbeResult, ProbeStatus, fastest, filter_rsync_capable, measure_mirror, probe_all,
+};
 pub use target::probe_paths;

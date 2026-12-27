@@ -1,7 +1,7 @@
 //! 测速探测路径构造：为每个发行版给出可验证内容的小文件路径。
 
 use crate::mirror::endpoint::{Protocol, build_endpoint};
-use crate::system::{Distro, SystemInfo};
+use crate::system::{Arch, Distro, SystemInfo};
 
 /// 构造用于测速的候选相对路径列表（按优先级排序）。
 pub fn probe_paths(sys: &SystemInfo, raw_host: &str) -> Vec<String> {
@@ -98,26 +98,40 @@ pub fn probe_paths(sys: &SystemInfo, raw_host: &str) -> Vec<String> {
             }
         }
         Distro::Anolis => {
+            // Anolis 8 使用 BaseOS 布局，Anolis 23 使用 os/updates 布局
+            let layout = if sys.version_major == 23 {
+                "os"
+            } else {
+                "BaseOS"
+            };
             paths.push(join(
                 branch,
-                &format!("{}/BaseOS/{arch}/os/repodata/repomd.xml", sys.version_id),
+                &format!("{}/{layout}/{arch}/os/repodata/repomd.xml", sys.version_id),
             ));
-            paths.push(join(branch, ""));
         }
         Distro::OpenCloudOS => {
-            paths.push(join(
-                branch,
-                &format!("{}/BaseOS/{arch}/os/repodata/repomd.xml", sys.version_major),
-            ));
-            paths.push(join(branch, ""));
+            // OpenCloudOS Stream 23 的仓库位于 releases 子目录
+            let path = if sys.name.to_ascii_lowercase().contains("stream") {
+                format!(
+                    "releases/{}/BaseOS/{arch}/os/repodata/repomd.xml",
+                    sys.version_id
+                )
+            } else {
+                format!("{}/BaseOS/{arch}/os/repodata/repomd.xml", sys.version_id)
+            };
+            paths.push(join(branch, &path));
         }
         Distro::Manjaro => {
             paths.push(join(branch, &format!("stable/core/{arch}/core.db")));
-            paths.push(join(branch, ""));
         }
         Distro::Void => {
-            paths.push(join(branch, "live/current/"));
-            paths.push(join(branch, ""));
+            // Void 官方 aarch64 仓库位于 current/aarch64 子目录
+            let repodata = if sys.arch == Arch::Aarch64 {
+                "current/aarch64/aarch64-repodata".to_string()
+            } else {
+                format!("current/{arch}-repodata")
+            };
+            paths.push(join(branch, &repodata));
         }
         Distro::OpenEuler | Distro::Gentoo => {
             paths.push(join(branch, ""));
@@ -171,6 +185,33 @@ mod tests {
         assert_eq!(
             probe_paths(&rocky, "mirrors.aliyun.com"),
             vec!["rockylinux/9/BaseOS/x86_64/os/repodata/repomd.xml".to_string()]
+        );
+    }
+
+    #[test]
+    fn probe_paths_match_anolis_opencloudos_and_void_layouts() {
+        let mut anolis = sys(Distro::Anolis, 23, "", Arch::X86_64);
+        anolis.version_id = "23.5".to_string();
+        assert_eq!(
+            probe_paths(&anolis, "mirrors.aliyun.com"),
+            vec!["anolis/23.5/os/x86_64/os/repodata/repomd.xml".to_string()]
+        );
+        let mut stream = sys(Distro::OpenCloudOS, 23, "", Arch::X86_64);
+        stream.name = "OpenCloudOS Stream".to_string();
+        stream.version_id = "23".to_string();
+        assert_eq!(
+            probe_paths(&stream, "mirrors.tencent.com")[0],
+            "opencloudos-stream/releases/23/BaseOS/x86_64/os/repodata/repomd.xml"
+        );
+        let void = sys(Distro::Void, 0, "", Arch::X86_64);
+        assert_eq!(
+            probe_paths(&void, "mirrors.tuna.tsinghua.edu.cn"),
+            vec!["voidlinux/current/x86_64-repodata".to_string()]
+        );
+        let void_arm = sys(Distro::Void, 0, "", Arch::Aarch64);
+        assert_eq!(
+            probe_paths(&void_arm, "mirrors.ctyun.cn"),
+            vec!["voidlinux/current/aarch64/aarch64-repodata".to_string()]
         );
     }
 

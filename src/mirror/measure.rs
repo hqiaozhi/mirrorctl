@@ -96,13 +96,57 @@ pub fn tcp_latency(host: &str, port: u16, timeout: Duration) -> Option<u64> {
     Some(elapsed_ms(start))
 }
 
+/// 检查镜像的 rsync 服务是否提供指定模块（Gentoo 同步 portage 树必需）。
+pub fn rsync_module_available(host: &str, module: &str, timeout: Duration) -> bool {
+    let host_only = host.split('/').next().unwrap_or(host);
+    let (authority, port) = split_port(host_only, 873);
+    let Some(addr) = (authority, port)
+        .to_socket_addrs()
+        .ok()
+        .and_then(|mut addrs| addrs.next())
+    else {
+        return false;
+    };
+    let Ok(mut stream) = TcpStream::connect_timeout(&addr, timeout) else {
+        return false;
+    };
+    let read_timeout = timeout.max(Duration::from_millis(1));
+    if stream.set_read_timeout(Some(read_timeout)).is_err()
+        || stream.set_write_timeout(Some(read_timeout)).is_err()
+    {
+        return false;
+    }
+    if stream.write_all(b"@RSYNCD: 31.0\n").is_err() {
+        return false;
+    }
+    let mut buffer = [0u8; 1024];
+    match stream.read(&mut buffer) {
+        Ok(count) if count > 0 && buffer[..count].starts_with(b"@RSYNCD:") => {}
+        _ => return false,
+    }
+    if stream.write_all(format!("{module}\n").as_bytes()).is_err() {
+        return false;
+    }
+    match stream.read(&mut buffer) {
+        Ok(count) if count > 0 => {
+            let text = String::from_utf8_lossy(&buffer[..count]);
+            !text.contains("@ERROR") && !text.contains("Unknown module")
+        }
+        _ => false,
+    }
+}
+
 fn split_authority(authority: &str) -> (&str, u16) {
+    split_port(authority, 80)
+}
+
+fn split_port(authority: &str, default_port: u16) -> (&str, u16) {
     match authority.rsplit_once(':') {
         Some((host, port)) => match port.parse::<u16>() {
             Ok(port) => (host, port),
-            Err(_) => (authority, 80),
+            Err(_) => (authority, default_port),
         },
-        None => (authority, 80),
+        None => (authority, default_port),
     }
 }
 
@@ -182,5 +226,47 @@ mod tests {
         let host = serve_once("HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n");
         let error = measure_http(&host, "/missing", Duration::from_secs(2)).expect_err("must fail");
         assert!(error.contains("404"));
+    }
+
+    #[test]
+    fn detects_rsync_module() {
+        let listener = TcpListener::bind("127.0.0.1:0").expect("bind listener");
+        let port = listener.local_addr().expect("local addr").port();
+        thread::spawn(move || {
+            if let Ok((mut stream, _)) = listener.accept() {
+                let mut buf = [0u8; 256];
+                let _ = stream.read(&mut buf);
+                let _ = stream.write_all(b"@RSYNCD: 31.0\n");
+                let _ = stream.read(&mut buf);
+                let _ = stream.write_all(b"@RSYNCD: OK\n");
+            }
+        });
+        let host = format!("127.0.0.1:{port}");
+        assert!(rsync_module_available(
+            &host,
+            "gentoo-portage",
+            Duration::from_secs(2)
+        ));
+    }
+
+    #[test]
+    fn rejects_missing_rsync_module() {
+        let listener = TcpListener::bind("127.0.0.1:0").expect("bind listener");
+        let port = listener.local_addr().expect("local addr").port();
+        thread::spawn(move || {
+            if let Ok((mut stream, _)) = listener.accept() {
+                let mut buf = [0u8; 256];
+                let _ = stream.read(&mut buf);
+                let _ = stream.write_all(b"@RSYNCD: 31.0\n");
+                let _ = stream.read(&mut buf);
+                let _ = stream.write_all(b"@ERROR: Unknown module 'gentoo-portage'\n");
+            }
+        });
+        let host = format!("127.0.0.1:{port}");
+        assert!(!rsync_module_available(
+            &host,
+            "gentoo-portage",
+            Duration::from_secs(2)
+        ));
     }
 }

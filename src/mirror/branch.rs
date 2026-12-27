@@ -109,10 +109,40 @@ pub fn debian_major(sys: &SystemInfo) -> u32 {
 }
 
 fn alt_arch_or_vault(sys: &SystemInfo) -> String {
-    if sys.arch.is_x86() {
+    // CentOS 8 的 8.5.2111 归档在 centos-vault 中才包含非 x86 架构
+    if sys.arch.is_x86() || sys.version_major >= 8 {
         "centos-vault"
     } else {
         "centos-altarch"
     }
     .to_string()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::system::Arch;
+
+    fn sys(distro: Distro, major: u32, arch: Arch) -> SystemInfo {
+        SystemInfo {
+            distro,
+            name: distro.display_name().to_string(),
+            version_id: major.to_string(),
+            version_major: major,
+            codename: String::new(),
+            ubuntu_codename: None,
+            debian_codename: None,
+            arch,
+        }
+    }
+
+    #[test]
+    fn centos_branch_handles_alt_arch_versions() {
+        let centos7 = sys(Distro::CentOS, 7, Arch::Aarch64);
+        assert_eq!(repo_branch(&centos7, None), "centos-altarch");
+        let centos8 = sys(Distro::CentOS, 8, Arch::Aarch64);
+        assert_eq!(repo_branch(&centos8, None), "centos-vault");
+        let centos8_x86 = sys(Distro::CentOS, 8, Arch::X86_64);
+        assert_eq!(repo_branch(&centos8_x86, None), "centos-vault");
+    }
 }

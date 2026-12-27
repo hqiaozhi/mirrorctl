@@ -12,26 +12,27 @@ pub fn official_addresses(
 ) {
     match sys.distro {
         Distro::Debian => {
-            if sys.version_major <= 11 {
-                (
-                    "archive.debian.org",
-                    "debian",
-                    Some(("archive.debian.org", "debian-security")),
-                )
+            let security_host = if sys.version_major <= 10 {
+                "archive.debian.org"
             } else {
-                (
-                    "deb.debian.org",
-                    "debian",
-                    Some(("security.debian.org", "debian-security")),
-                )
-            }
+                "security.debian.org"
+            };
+            let main_host = if sys.version_major <= 11 {
+                "archive.debian.org"
+            } else {
+                "deb.debian.org"
+            };
+            (
+                main_host,
+                "debian",
+                Some((security_host, "debian-security")),
+            )
         }
         Distro::Ubuntu => {
             if sys.arch.is_x86() {
                 ("archive.ubuntu.com", "ubuntu", None)
             } else {
-                // ports.ubuntu.com 直接以仓库根目录提供服务
-                ("ports.ubuntu.com", "", None)
+                ("ports.ubuntu.com", "ubuntu-ports", None)
             }
         }
         Distro::Kali => ("http.kali.org", "kali", None),
@@ -39,7 +40,12 @@ pub fn official_addresses(
         Distro::Deepin => ("community-packages.deepin.com", "", None),
         Distro::Rhel | Distro::CentOS => {
             if sys.version_major <= 8 {
-                ("vault.centos.org", "", None)
+                let branch = if sys.version_major == 7 && !sys.arch.is_x86() {
+                    "altarch"
+                } else {
+                    ""
+                };
+                ("vault.centos.org", branch, None)
             } else {
                 ("mirror.stream.centos.org", "", None)
             }

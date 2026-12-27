@@ -8,11 +8,11 @@ use ratatui::DefaultTerminal;
 use crate::cli::PROBE_TIMEOUT;
 use crate::errors::{Error, Result};
 use crate::mirror::{
-    Group, OFFICIAL, ProbeStatus, Protocol, build_endpoint, mirrors, official_endpoint, probe_all,
-    probe_paths,
+    Group, OFFICIAL, ProbeStatus, Protocol, build_endpoint, filter_rsync_capable, mirrors,
+    official_endpoint, probe_all, probe_paths,
 };
 use crate::source::{ApplyOptions, apply, build_plan, ensure_root};
-use crate::system::SystemInfo;
+use crate::system::{Distro, SystemInfo};
 use crate::tui::ui;
 
 /// 当前交互模式。
@@ -88,11 +88,14 @@ impl App {
         self.group = group;
         let list = mirrors(group);
         let hosts: Vec<String> = list.iter().map(|mirror| mirror.host.to_string()).collect();
-        let results = probe_all(
+        let mut results = probe_all(
             &hosts,
             |host| probe_paths(&self.system, host),
             PROBE_TIMEOUT,
         );
+        if self.system.distro == Distro::Gentoo {
+            filter_rsync_capable(&mut results, "gentoo-portage", PROBE_TIMEOUT);
+        }
         let mut rows: Vec<RowData> = list
             .iter()
             .zip(results)

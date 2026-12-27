@@ -128,6 +128,12 @@ pub fn build_endpoint(sys: &SystemInfo, raw_host: &str, protocol: Protocol) -> E
 
 /// 构造官方源端点。
 pub fn official_endpoint(sys: &SystemInfo, protocol: Protocol) -> Endpoint {
+    // Linux Mint 官方仓库 packages.linuxmint.com 不提供 HTTPS
+    let protocol = if sys.distro == Distro::LinuxMint {
+        Protocol::Http
+    } else {
+        protocol
+    };
     let (host, branch, security) = official_addresses(sys);
     let main_branch = if branch.is_empty() && sys.distro == Distro::Deepin {
         repo_branch(sys, None)
@@ -249,5 +255,25 @@ mod tests {
         let stream = sys(Distro::CentOSStream, 9, "", Arch::X86_64);
         let official = official_endpoint(&stream, Protocol::Https);
         assert_eq!(official.main_url(), "https://mirror.stream.centos.org");
+
+        let mint = sys(Distro::LinuxMint, 22, "wilma", Arch::X86_64);
+        let official = official_endpoint(&mint, Protocol::Https);
+        assert_eq!(official.main_url(), "http://packages.linuxmint.com");
+
+        let bullseye = sys(Distro::Debian, 11, "bullseye", Arch::X86_64);
+        let official = official_endpoint(&bullseye, Protocol::Https);
+        assert_eq!(official.main_url(), "https://archive.debian.org/debian");
+        assert_eq!(
+            official.security_url(),
+            "https://security.debian.org/debian-security"
+        );
+
+        let ubuntu_arm = sys(Distro::Ubuntu, 24, "noble", Arch::Aarch64);
+        let official = official_endpoint(&ubuntu_arm, Protocol::Https);
+        assert_eq!(official.main_url(), "https://ports.ubuntu.com/ubuntu-ports");
+
+        let centos7_arm = sys(Distro::CentOS, 7, "", Arch::Aarch64);
+        let official = official_endpoint(&centos7_arm, Protocol::Https);
+        assert_eq!(official.main_url(), "https://vault.centos.org/altarch");
     }
 }

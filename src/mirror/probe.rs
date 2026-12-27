@@ -5,7 +5,7 @@ use std::thread;
 use std::time::Duration;
 
 use crate::mirror::endpoint::normalize_host;
-use crate::mirror::measure::{measure_http, tcp_latency};
+use crate::mirror::measure::{measure_http, rsync_module_available, tcp_latency};
 
 /// 探测状态。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -128,6 +128,31 @@ where
             })
             .collect()
     })
+}
+
+/// 过滤不支持 rsync 模块的镜像（如 Gentoo 需要 gentoo-portage 同步）。
+pub fn filter_rsync_capable(results: &mut [ProbeResult], module: &str, timeout: Duration) {
+    let checks: Vec<(usize, bool)> = thread::scope(|scope| {
+        let handles: Vec<_> = results
+            .iter()
+            .enumerate()
+            .filter(|(_, result)| result.is_usable())
+            .map(|(index, result)| {
+                let host = result.host.clone();
+                scope.spawn(move || (index, rsync_module_available(&host, module, timeout)))
+            })
+            .collect();
+        handles
+            .into_iter()
+            .filter_map(|handle| handle.join().ok())
+            .collect()
+    });
+    for (index, available) in checks {
+        if !available {
+            results[index].status = ProbeStatus::Unreachable;
+            results[index].detail = format!("rsync module '{module}' unavailable");
+        }
+    }
 }
 
 /// 从探测结果中挑选最快的可用镜像。
