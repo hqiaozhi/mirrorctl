@@ -103,6 +103,42 @@ impl Distro {
             Self::OpenWrt => "OpenWrt",
         }
     }
+
+    /// 该发行版支持切换的版本范围（用于 `-d/--distros` 展示）。
+    ///
+    /// 取值依据参考项目 LinuxMirrors 官方适配版本表；OpenWrt 依据官方
+    /// downloads.openwrt.org 当前稳定版与旧稳定版分支。
+    pub fn supported_releases(self) -> &'static str {
+        match self {
+            Self::Debian => "8 ~ 13",
+            Self::Ubuntu => "14 ~ 26",
+            Self::Zorin => "all",
+            Self::Kali => "all",
+            Self::LinuxMint => "17 ~ 27 / LMDE 2 ~ 7",
+            Self::Deepin => "all",
+            Self::RaspberryPiOs => "all",
+            Self::OpenKylin => "all",
+            Self::Rhel => "7 ~ 10",
+            Self::CentOS => "7 ~ 8",
+            Self::CentOSStream => "8 ~ 10",
+            Self::Rocky => "8 ~ 10",
+            Self::AlmaLinux => "8 ~ 10",
+            Self::Oracle => "8 ~ 10",
+            Self::Fedora => "30 ~ 45",
+            Self::OpenEuler => "20 ~ 26",
+            Self::Anolis => "8 / 23",
+            Self::OpenCloudOS => "8.6 ~ 9 / Stream 23",
+            Self::Arch => "all",
+            Self::Manjaro => "all",
+            Self::Alpine => "v3 / edge",
+            Self::OpenSuseLeap => "15 ~ 16",
+            Self::OpenSuseTumbleweed => "rolling",
+            Self::Gentoo => "all",
+            Self::Void => "all",
+            Self::NixOS => "19 ~ 26",
+            Self::OpenWrt => "24.10 / 25.12 / SNAPSHOT",
+        }
+    }
 }
 
 /// 归一化后的 CPU 架构。

@@ -193,9 +193,13 @@ fn choose_endpoint(
 }
 
 fn print_distros() {
-    println!("Supported Linux distributions:");
+    println!("{}Supported releases", pad_column("Distribution", 28));
     for distro in Distro::ALL {
-        println!("  {}", distro.display_name());
+        println!(
+            "{}{}",
+            pad_column(distro.display_name(), 28),
+            distro.supported_releases()
+        );
     }
 }
 
