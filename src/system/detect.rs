@@ -144,9 +144,16 @@ pub fn detect(root: &Path) -> Result<SystemInfo> {
 /// 使用指定架构字符串进行探测，便于测试注入。
 pub fn detect_with_arch(root: &Path, raw_arch: &str) -> Result<SystemInfo> {
     let release_path = root.join("etc/os-release");
-    let content = fs::read_to_string(&release_path).map_err(|error| {
-        Error::unsupported(format!("cannot read {}: {error}", release_path.display()))
-    })?;
+    let content = match fs::read_to_string(&release_path) {
+        Ok(content) => content,
+        // 非 Linux 系统（如 macOS/Windows）没有 os-release，直接提示当前系统不支持。
+        Err(_) => {
+            return Err(Error::unsupported(format!(
+                "unsupported system: {}",
+                current_system_name()
+            )));
+        }
+    };
     let values = parse_os_release(&content);
     let id = values
         .get("ID")
@@ -208,7 +215,7 @@ fn map_distro(id: &str, name: &str) -> Result<Distro> {
         "void" => Distro::Void,
         other => {
             return Err(Error::Unsupported(format!(
-                "unsupported distribution: {other} (name: {name})"
+                "unsupported system: {name} (id: {other})"
             )));
         }
     };
@@ -252,6 +259,14 @@ fn debian_codename(major: u32) -> &'static str {
         13 => "trixie",
         14 => "forky",
         _ => "",
+    }
+}
+
+fn current_system_name() -> &'static str {
+    match std::env::consts::OS {
+        "macos" => "macOS",
+        "windows" => "Windows",
+        other => other,
     }
 }
 
@@ -343,7 +358,30 @@ mod tests {
     fn rejects_unknown_distribution() {
         let root = temp_root("NAME=Unknown\nID=unknownos\n");
         let result = detect_with_arch(&root, "x86_64");
-        assert!(matches!(result, Err(Error::Unsupported(_))));
+        match result {
+            Err(Error::Unsupported(message)) => {
+                assert!(message.contains("unsupported system: Unknown"));
+            }
+            other => panic!("expected unsupported error, got {other:?}"),
+        }
+        fs::remove_dir_all(&root).expect("cleanup temp root");
+    }
+
+    #[test]
+    fn reports_unsupported_system_without_os_release() {
+        let root = std::env::temp_dir().join(format!(
+            "mirrorctl-test-missing-{}-{}",
+            std::process::id(),
+            COUNTER.fetch_add(1, Ordering::SeqCst)
+        ));
+        fs::create_dir_all(&root).expect("create empty root");
+        let result = detect_with_arch(&root, "x86_64");
+        match result {
+            Err(Error::Unsupported(message)) => {
+                assert!(message.starts_with("unsupported system: "));
+            }
+            other => panic!("expected unsupported error, got {other:?}"),
+        }
         fs::remove_dir_all(&root).expect("cleanup temp root");
     }
 }
