@@ -140,12 +140,12 @@ impl App {
             status: ProbeStatus::Reachable,
             latency_ms: None,
         });
-        // 已验证源优先，同类按延迟升序，官方源固定放在最后。
+        // 按延迟升序排列，延迟相同已验证源优先，官方源固定放在最后。
         rows.sort_by_key(row_rank);
         self.selected = self.selected.min(rows.len().saturating_sub(1));
         self.rows = rows;
         self.status = format!(
-            "Tested {} mirrors in group '{}' (verified first, lowest latency)",
+            "Tested {} mirrors in group '{}' (lowest latency)",
             hosts.len(),
             group.label()
         );
@@ -293,21 +293,21 @@ impl App {
     }
 }
 
-fn row_rank(row: &RowData) -> (u8, u64) {
+fn row_rank(row: &RowData) -> (u64, u8) {
     if row.host == OFFICIAL {
-        return (3, 0);
+        return (u64::MAX, 3);
     }
-    let class = match row.status {
-        ProbeStatus::Verified => 0,
-        ProbeStatus::Reachable => 1,
-        ProbeStatus::Unreachable => 2,
-    };
     let latency = if row.status == ProbeStatus::Unreachable {
         u64::MAX
     } else {
         row.latency_ms.unwrap_or(u64::MAX)
     };
-    (class, latency)
+    let class = match row.status {
+        ProbeStatus::Verified => 0,
+        ProbeStatus::Reachable => 1,
+        ProbeStatus::Unreachable => 2,
+    };
+    (latency, class)
 }
 
 #[cfg(test)]
@@ -324,7 +324,7 @@ mod tests {
     }
 
     #[test]
-    fn sorts_rows_by_status_then_latency_with_official_last() {
+    fn sorts_rows_by_latency_with_official_last() {
         let mut rows = [
             row("slow-verified", ProbeStatus::Verified, Some(120)),
             row("filtered", ProbeStatus::Unreachable, Some(1)),
@@ -337,12 +337,22 @@ mod tests {
         assert_eq!(
             hosts,
             vec![
+                "reachable",
                 "fast-verified",
                 "slow-verified",
-                "reachable",
                 "filtered",
                 OFFICIAL
             ]
         );
+    }
+
+    #[test]
+    fn sorts_intranet_first_when_latency_is_lowest() {
+        let mut rows = [
+            row("mirrors.sjtug.sjtu.edu.cn", ProbeStatus::Verified, Some(17)),
+            row("mirrors.cloud.aliyuncs.com", ProbeStatus::Verified, Some(1)),
+        ];
+        rows.sort_by_key(row_rank);
+        assert_eq!(rows[0].host, "mirrors.cloud.aliyuncs.com");
     }
 }

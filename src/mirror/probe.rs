@@ -30,19 +30,19 @@ pub struct ProbeResult {
 }
 
 impl ProbeResult {
-    /// 排序键：越小越快，先按状态分层（已验证优先），再按延迟升序。
-    pub fn rank_key(&self) -> (u8, u64) {
-        let class = match self.status {
-            ProbeStatus::Verified => 0,
-            ProbeStatus::Reachable => 1,
-            ProbeStatus::Unreachable => 2,
-        };
+    /// 排序键：越小越快，按延迟升序，延迟相同时已验证优先。
+    pub fn rank_key(&self) -> (u64, u8) {
         let latency = if self.status == ProbeStatus::Unreachable {
             u64::MAX
         } else {
             self.latency_ms.or(self.total_ms).unwrap_or(u64::MAX)
         };
-        (class, latency)
+        let class = match self.status {
+            ProbeStatus::Verified => 0,
+            ProbeStatus::Reachable => 1,
+            ProbeStatus::Unreachable => 2,
+        };
+        (latency, class)
     }
 
     /// 是否可用于换源（已验证或至少可连通）。
@@ -246,7 +246,7 @@ mod tests {
     }
 
     #[test]
-    fn verified_beats_tcp_only() {
+    fn lowest_latency_wins_across_statuses() {
         let results = vec![
             ProbeResult {
                 host: "tcp-only.example".to_string(),
@@ -261,6 +261,30 @@ mod tests {
                 status: ProbeStatus::Verified,
                 latency_ms: Some(30),
                 total_ms: Some(60),
+                bytes: 100,
+                detail: String::new(),
+            },
+        ];
+        let best = fastest(&results).expect("fastest");
+        assert_eq!(best.host, "tcp-only.example");
+    }
+
+    #[test]
+    fn verified_wins_when_latency_is_equal() {
+        let results = vec![
+            ProbeResult {
+                host: "tcp-only.example".to_string(),
+                status: ProbeStatus::Reachable,
+                latency_ms: Some(10),
+                total_ms: None,
+                bytes: 0,
+                detail: String::new(),
+            },
+            ProbeResult {
+                host: "verified.example".to_string(),
+                status: ProbeStatus::Verified,
+                latency_ms: Some(10),
+                total_ms: Some(20),
                 bytes: 100,
                 detail: String::new(),
             },

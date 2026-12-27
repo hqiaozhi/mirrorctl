@@ -71,6 +71,14 @@ impl CloudVendor {
         }
     }
 
+    /// 根据 host 匹配对应的云厂商内网镜像主机。
+    pub fn from_intranet_host(host: &str) -> Option<Self> {
+        let authority = host.split('/').next().unwrap_or(host);
+        Self::ALL
+            .into_iter()
+            .find(|vendor| authority.eq_ignore_ascii_case(vendor.intranet_host()))
+    }
+
     /// 内网镜像是否仅支持 HTTP。
     pub fn intranet_http_only(self) -> bool {
         matches!(self, Self::Aliyun | Self::Huawei | Self::Ctyun)

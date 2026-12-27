@@ -7,7 +7,7 @@ use crate::mirror::branch::{
     debian_main_branch, debian_major, debian_security_branch, repo_branch,
 };
 use crate::mirror::official::official_addresses;
-use crate::system::{Arch, Distro, SystemInfo};
+use crate::system::{Arch, CloudVendor, Distro, SystemInfo};
 
 /// 官方源占位名。
 pub const OFFICIAL: &str = "official";
@@ -115,6 +115,11 @@ pub fn build_endpoint(sys: &SystemInfo, raw_host: &str, protocol: Protocol) -> E
     if host == OFFICIAL {
         return official_endpoint(sys, protocol);
     }
+    // 阿里云、华为云、天翼云内网镜像仅支持 HTTP，匹配后强制使用 HTTP。
+    let protocol = match CloudVendor::from_intranet_host(&host) {
+        Some(vendor) if vendor.intranet_http_only() => Protocol::Http,
+        _ => protocol,
+    };
     let main = RepoBase::new(host.clone(), repo_branch(sys, Some(&host)));
     let security = if sys.distro == Distro::Debian {
         RepoBase::new(host.clone(), debian_security_branch(sys))
@@ -269,6 +274,27 @@ mod tests {
         let arm = sys(Distro::Ubuntu, 24, "noble", Arch::Aarch64);
         let endpoint = build_endpoint(&arm, "mirrors.ustc.edu.cn", Protocol::Https);
         assert_eq!(endpoint.main.branch, "ubuntu-ports");
+    }
+
+    #[test]
+    fn http_only_intranet_hosts_force_http() {
+        let ubuntu = sys(Distro::Ubuntu, 24, "noble", Arch::X86_64);
+        for host in [
+            "mirrors.cloud.aliyuncs.com",
+            "mirrors.myhuaweicloud.com",
+            "internal.mirrors.ctyun.cn",
+        ] {
+            let endpoint = build_endpoint(&ubuntu, host, Protocol::Https);
+            assert_eq!(endpoint.protocol, Protocol::Http, "{host}");
+            assert!(endpoint.main_url().starts_with("http://"), "{host}");
+        }
+        for host in ["mirrors.tencentyun.com", "mirrors.ivolces.com"] {
+            let https = build_endpoint(&ubuntu, host, Protocol::Https);
+            assert_eq!(https.protocol, Protocol::Https, "{host}");
+            assert!(https.main_url().starts_with("https://"), "{host}");
+            let http = build_endpoint(&ubuntu, host, Protocol::Http);
+            assert_eq!(http.protocol, Protocol::Http, "{host}");
+        }
     }
 
     #[test]

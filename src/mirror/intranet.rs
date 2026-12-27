@@ -3,7 +3,7 @@
 use crate::mirror::endpoint::{Protocol, normalize_host};
 use crate::system::CloudVendor;
 
-/// 内网镜像使用的协议：部分云厂商内网仓库仅支持 HTTP。
+/// 内网镜像使用的协议：阿里云、华为云、天翼云内网源仅支持 HTTP，腾讯云与火山引擎支持 HTTPS。
 pub fn intranet_protocol(vendor: CloudVendor, requested: Protocol) -> Protocol {
     if vendor.intranet_http_only() {
         Protocol::Http
@@ -60,14 +60,47 @@ mod tests {
     }
 
     #[test]
-    fn keeps_intranet_host_and_adjusts_protocol() {
-        let (host, protocol) = intranet_target(
-            CloudVendor::Ctyun,
-            "https://internal.mirrors.ctyun.cn/",
-            Protocol::Https,
-        )
-        .expect("ctyun");
-        assert_eq!(host, "internal.mirrors.ctyun.cn");
-        assert_eq!(protocol, Protocol::Http);
+    fn forces_http_only_for_http_only_intranet_hosts() {
+        for (vendor, host, raw) in [
+            (
+                CloudVendor::Aliyun,
+                "mirrors.cloud.aliyuncs.com",
+                "mirrors.aliyun.com",
+            ),
+            (
+                CloudVendor::Huawei,
+                "mirrors.myhuaweicloud.com",
+                "mirrors.huaweicloud.com",
+            ),
+            (
+                CloudVendor::Ctyun,
+                "internal.mirrors.ctyun.cn",
+                "mirrors.ctyun.cn",
+            ),
+        ] {
+            let (mapped, protocol) = intranet_target(vendor, raw, Protocol::Https).expect("mapped");
+            assert_eq!(mapped, host);
+            assert_eq!(protocol, Protocol::Http);
+        }
+    }
+
+    #[test]
+    fn keeps_https_for_https_capable_intranet_hosts() {
+        for (vendor, host, raw) in [
+            (
+                CloudVendor::Tencent,
+                "mirrors.tencentyun.com",
+                "mirrors.tencent.com",
+            ),
+            (
+                CloudVendor::Volces,
+                "mirrors.ivolces.com",
+                "mirrors.volces.com",
+            ),
+        ] {
+            let (mapped, protocol) = intranet_target(vendor, raw, Protocol::Https).expect("mapped");
+            assert_eq!(mapped, host);
+            assert_eq!(protocol, Protocol::Https);
+        }
     }
 }

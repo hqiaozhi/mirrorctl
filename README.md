@@ -37,7 +37,7 @@ sudo sh -c "$(curl -fsSL https://github.com/hqiaozhi/mirrorctl/releases/download
 
 ## 使用
 
-自动并发探测全部镜像，选择最快源并以 https 模式切换（需要 root 权限）：
+自动并发探测国内镜像（default + edu），按延迟选择最快源并以 https 模式切换；在云厂商实例上优先使用已验证可用的内网源（需要 root 权限）：
 
 ```sh
 sudo mirrorctl
@@ -85,7 +85,7 @@ sudo mirrorctl tui
 常用选项：
 
 ```sh
-# 限定镜像分组：default（默认）、edu（教育网）、abroad（海外）；不指定时探测全部
+# 限定镜像分组：default（默认）、edu（教育网）、abroad（海外）；不指定时探测国内镜像（default + edu）
 sudo mirrorctl -g edu
 
 # 指定协议：https（默认）或 http
@@ -116,9 +116,9 @@ sudo mirrorctl tui -g edu -p https
 在阿里云、腾讯云、华为云、天翼云、火山引擎实例上运行时，会自动识别云厂商并优先使用内网镜像源，无需手动指定：
 
 - 阿里云：`mirrors.cloud.aliyuncs.com`（仅 HTTP）
-- 腾讯云：`mirrors.tencentyun.com`
+- 腾讯云：`mirrors.tencentyun.com`（支持 HTTP / HTTPS）
 - 华为云：`mirrors.myhuaweicloud.com`（仅 HTTP）
 - 天翼云：`internal.mirrors.ctyun.cn`（仅 HTTP）
-- 火山引擎：`mirrors.ivolces.com`
+- 火山引擎：`mirrors.ivolces.com`（支持 HTTPS）
 
-自动模式下内网源会作为候选参与测速；手动指定 `-u aliyun`、`-u tencent`、`-u huaweicloud`、`-u ctyun`、`-u volces` 或对应 `-m` 主机时也会自动切换为内网地址，若内网源不可用则回退到公网源。TUI 的 `default` 分组列表中会额外显示对应内网源。
+自动模式下内网源会作为候选参与测速，验证可用时优先使用，其余国内源按延迟选择；手动指定 `-u aliyun`、`-u tencent`、`-u huaweicloud`、`-u ctyun`、`-u volces` 或对应 `-m` 主机时也会自动切换为内网地址，若内网源不可用则回退到公网源。其中阿里云、华为云、天翼云内网源仅支持 HTTP，使用时会自动强制为 HTTP；腾讯云与火山引擎内网源支持 HTTPS，沿用请求的协议。TUI 的 `default` 分组列表中会额外显示对应内网源。

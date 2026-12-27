@@ -8,9 +8,8 @@ use crate::errors::{Error, Result};
 use crate::logger;
 use crate::mirror::{
     Endpoint, Group, OFFICIAL, ProbeStatus, Protocol, build_endpoint, fastest, filter_http_path,
-    filter_rsync_capable, find_by_id, intranet_protocol, intranet_target, known_hosts,
-    measure_mirror, mirrors, normalize_host, official_endpoint, probe_all, probe_paths,
-    required_base_path,
+    filter_rsync_capable, find_by_id, intranet_protocol, intranet_target, measure_mirror, mirrors,
+    normalize_host, official_endpoint, probe_all, probe_paths, required_base_path,
 };
 use crate::source::{ApplyOptions, SwitchPlan, apply, build_plan, ensure_root};
 use crate::system::{CloudVendor, Distro, SystemInfo, detect, detect_cloud};
@@ -173,7 +172,7 @@ fn choose_endpoint(
         }
         return Ok(mirror_endpoint(sys, host, protocol, cloud));
     }
-    // 未指定分组时并发探测全部镜像，选择最快的源。
+    // 未指定分组时只探测国内镜像（默认 + 教育网），避免探测海外源的额外耗时。
     let (mut candidates, scope) = match group {
         Some(group) => (
             mirrors(group)
@@ -182,10 +181,7 @@ fn choose_endpoint(
                 .collect::<Vec<_>>(),
             format!("group '{}'", group.label()),
         ),
-        None => (
-            known_hosts().into_iter().map(String::from).collect(),
-            "all groups".to_string(),
-        ),
+        None => (domestic_candidates(), "domestic groups".to_string()),
     };
     if let Some(vendor) = cloud
         && matches!(group, None | Some(Group::Default))
@@ -205,19 +201,41 @@ fn choose_endpoint(
     if let Some(path) = required_base_path(sys) {
         filter_http_path(&mut results, &path, PROBE_TIMEOUT);
     }
-    let best = fastest(&results)
+    // 云厂商内网源验证可用时优先使用，否则按延迟选择最快的国内源。
+    let preferred_intranet = cloud.and_then(|vendor| {
+        results.iter().find(|result| {
+            result.host == vendor.intranet_host() && result.status == ProbeStatus::Verified
+        })
+    });
+    let best = preferred_intranet
+        .or_else(|| fastest(&results))
         .ok_or_else(|| Error::NoMirror(format!("no reachable mirror found in {scope}")))?;
     let latency = best.latency_ms.or(best.total_ms).unwrap_or(0);
-    logger::info(&format!("fastest mirror: {} ({latency} ms)", best.host));
     let best_host = best.host.clone();
     let mut best_protocol = protocol;
     if let Some(vendor) = cloud
         && vendor.intranet_host() == best_host
     {
-        logger::info(&format!("using {} intranet mirror", vendor.display_name()));
+        logger::info(&format!(
+            "using {} intranet mirror: {best_host} ({latency} ms)",
+            vendor.display_name()
+        ));
         best_protocol = intranet_protocol(vendor, protocol);
+    } else {
+        logger::info(&format!("fastest mirror: {best_host} ({latency} ms)"));
     }
     Ok(build_endpoint(sys, &best_host, best_protocol))
+}
+
+/// 默认自动探测的国内候选：default 与 edu 分组去重后的主机列表。
+fn domestic_candidates() -> Vec<String> {
+    let mut hosts = Vec::new();
+    for mirror in mirrors(Group::Default).iter().chain(mirrors(Group::Edu)) {
+        if !hosts.iter().any(|host| host == mirror.host) {
+            hosts.push(mirror.host.to_string());
+        }
+    }
+    hosts
 }
 
 fn mirror_endpoint(
@@ -374,5 +392,18 @@ mod tests {
     fn pads_wide_characters() {
         assert_eq!(pad_column("ID", 6), "ID    ");
         assert_eq!(pad_column("阿里", 6), "阿里  ");
+    }
+
+    #[test]
+    fn default_candidates_cover_domestic_groups_only() {
+        let hosts = domestic_candidates();
+        let mut unique = hosts.clone();
+        unique.sort();
+        unique.dedup();
+        assert_eq!(hosts.len(), unique.len());
+        assert!(hosts.iter().any(|host| host == "mirrors.aliyun.com"));
+        assert!(hosts.iter().any(|host| host == "mirrors.sjtug.sjtu.edu.cn"));
+        assert!(!hosts.iter().any(|host| host.contains("xtom.hk")));
+        assert!(!hosts.iter().any(|host| host.contains("nus.edu.sg")));
     }
 }
