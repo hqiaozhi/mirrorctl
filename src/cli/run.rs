@@ -190,7 +190,7 @@ fn print_sources(options: &SwitchOptions, protocol: Protocol) -> Result<()> {
         None => Group::all().to_vec(),
     };
     for group in groups {
-        println!("== {} ==", group.label());
+        println!("{}", group.label());
         print_source_header();
         for mirror in mirrors(group) {
             let address = match &system {
@@ -206,7 +206,7 @@ fn print_sources(options: &SwitchOptions, protocol: Protocol) -> Result<()> {
         }
         println!();
     }
-    println!("== official ==");
+    println!("{OFFICIAL}");
     print_source_header();
     let official_address = match &system {
         Some(sys) => official_endpoint(sys, protocol).main_url(),
