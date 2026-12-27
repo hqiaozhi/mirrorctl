@@ -110,3 +110,15 @@ sudo mirrorctl tui -g edu -p https
 ```
 
 换源前原文件会备份到 `/var/backups/mirrorctl/`。NixOS 换源会更新 `/etc/nix/nix.conf` 并执行 `nix-channel --add/--update` 切换频道。TUI 内按键：`↑/↓` 或 `j/k` 选择，`Enter` 确认应用，`p` 切换协议，`r` 重新测速，`Tab` 切换分组，`q` 退出。
+
+## 云厂商内网源
+
+在阿里云、腾讯云、华为云、天翼云、火山引擎实例上运行时，会自动识别云厂商并优先使用内网镜像源，无需手动指定：
+
+- 阿里云：`mirrors.cloud.aliyuncs.com`（仅 HTTP）
+- 腾讯云：`mirrors.tencentyun.com`
+- 华为云：`mirrors.myhuaweicloud.com`（仅 HTTP）
+- 天翼云：`internal.mirrors.ctyun.cn`（仅 HTTP）
+- 火山引擎：`mirrors.ivolces.com`
+
+自动模式下内网源会作为候选参与测速；手动指定 `-u aliyun`、`-u tencent`、`-u huaweicloud`、`-u ctyun`、`-u volces` 或对应 `-m` 主机时也会自动切换为内网地址，若内网源不可用则回退到公网源。TUI 的 `default` 分组列表中会额外显示对应内网源。

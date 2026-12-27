@@ -92,5 +92,22 @@ pub const VOID_OFFICIAL_HOST: &str = "repo-default.voidlinux.org";
 
 /// 阿里云镜像主机。
 pub const ALIYUN_MIRROR_HOST: &str = "mirrors.aliyun.com";
+/// 腾讯云镜像主机。
+pub const TENCENT_MIRROR_HOST: &str = "mirrors.tencent.com";
+/// 华为云镜像主机。
+pub const HUAWEICLOUD_MIRROR_HOST: &str = "mirrors.huaweicloud.com";
+/// 天翼云镜像主机。
+pub const CTYUN_MIRROR_HOST: &str = "mirrors.ctyun.cn";
 /// 火山引擎镜像主机。
 pub const VOLCES_MIRROR_HOST: &str = "mirrors.volces.com";
+
+/// 阿里云 ECS 内网镜像主机。
+pub const ALIYUN_INTRANET_HOST: &str = "mirrors.cloud.aliyuncs.com";
+/// 腾讯云内网镜像主机。
+pub const TENCENT_INTRANET_HOST: &str = "mirrors.tencentyun.com";
+/// 华为云内网镜像主机。
+pub const HUAWEICLOUD_INTRANET_HOST: &str = "mirrors.myhuaweicloud.com";
+/// 天翼云内网镜像主机。
+pub const CTYUN_INTRANET_HOST: &str = "internal.mirrors.ctyun.cn";
+/// 火山引擎内网镜像主机。
+pub const VOLCES_INTRANET_HOST: &str = "mirrors.ivolces.com";

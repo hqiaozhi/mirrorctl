@@ -2,6 +2,7 @@
 
 mod branch;
 mod endpoint;
+mod intranet;
 mod list;
 mod measure;
 mod official;
@@ -15,6 +16,7 @@ pub use branch::{
 pub use endpoint::{
     Endpoint, OFFICIAL, Protocol, RepoBase, build_endpoint, normalize_host, official_endpoint,
 };
+pub use intranet::{intranet_protocol, intranet_target};
 pub use list::{Group, Mirror, find, find_by_id, known_hosts, mirrors};
 pub use probe::{
     ProbeResult, ProbeStatus, fastest, filter_http_path, filter_rsync_capable, measure_mirror,

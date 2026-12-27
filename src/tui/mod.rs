@@ -8,7 +8,7 @@ use std::path::Path;
 
 use crate::errors::{Error, Result};
 use crate::mirror::{Group, Protocol};
-use crate::system::detect;
+use crate::system::{detect, detect_cloud};
 
 /// 启动 TUI，退出时自动恢复终端。
 pub fn run(root: &Path, protocol: Protocol, initial_group: Group) -> Result<()> {
@@ -18,7 +18,12 @@ pub fn run(root: &Path, protocol: Protocol, initial_group: Group) -> Result<()> 
         ));
     }
     let system = detect(root)?;
-    let mut app = app::App::new(system, protocol, initial_group, root.to_path_buf());
+    let cloud = if root == Path::new("/") {
+        detect_cloud()
+    } else {
+        None
+    };
+    let mut app = app::App::new(system, protocol, initial_group, root.to_path_buf(), cloud);
     let mut terminal = ratatui::init();
     let result = app.run(&mut terminal);
     ratatui::restore();

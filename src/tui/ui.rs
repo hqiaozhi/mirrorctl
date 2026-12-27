@@ -130,11 +130,7 @@ fn render_table(frame: &mut Frame, app: &App, area: Rect) {
 fn render_confirm(frame: &mut Frame, app: &App) {
     let area = centered_rect(60, 7, frame.area());
     frame.render_widget(Clear, area);
-    let host = app
-        .rows
-        .get(app.selected)
-        .map(|row| row.host.clone())
-        .unwrap_or_default();
+    let (host, protocol) = app.selected_target();
     let provider = app
         .rows
         .get(app.selected)
@@ -142,7 +138,7 @@ fn render_confirm(frame: &mut Frame, app: &App) {
         .unwrap_or_default();
     let text = format!(
         "Mirror: {host} ({provider})\nProtocol: {}\n\n[y/Enter] confirm    [n/Esc] cancel",
-        app.protocol.as_str()
+        protocol.as_str()
     );
     frame.render_widget(
         Paragraph::new(text).block(Block::default().borders(Borders::ALL).title(" Confirm ")),

@@ -9,10 +9,10 @@ use crate::cli::PROBE_TIMEOUT;
 use crate::errors::{Error, Result};
 use crate::mirror::{
     Group, OFFICIAL, ProbeStatus, Protocol, build_endpoint, filter_http_path, filter_rsync_capable,
-    mirrors, official_endpoint, probe_all, probe_paths, required_base_path,
+    intranet_protocol, mirrors, official_endpoint, probe_all, probe_paths, required_base_path,
 };
 use crate::source::{ApplyOptions, apply, build_plan, ensure_root};
-use crate::system::{Distro, SystemInfo};
+use crate::system::{CloudVendor, Distro, SystemInfo};
 use crate::tui::ui;
 
 /// 当前交互模式。
@@ -42,10 +42,17 @@ pub struct App {
     pub mode: Mode,
     pub status: String,
     pub pending_probe: Option<Group>,
+    pub cloud: Option<CloudVendor>,
 }
 
 impl App {
-    pub fn new(system: SystemInfo, protocol: Protocol, group: Group, root: PathBuf) -> Self {
+    pub fn new(
+        system: SystemInfo,
+        protocol: Protocol,
+        group: Group,
+        root: PathBuf,
+        cloud: Option<CloudVendor>,
+    ) -> Self {
         Self {
             system,
             root,
@@ -56,6 +63,7 @@ impl App {
             mode: Mode::Normal,
             status: format!("Select a mirror and press Enter (group: {})", group.label()),
             pending_probe: Some(group),
+            cloud,
         }
     }
 
@@ -87,7 +95,24 @@ impl App {
     fn probe_group(&mut self, group: Group) {
         self.group = group;
         let list = mirrors(group);
-        let hosts: Vec<String> = list.iter().map(|mirror| mirror.host.to_string()).collect();
+        let mut entries: Vec<(String, String)> = list
+            .iter()
+            .map(|mirror| (mirror.host.to_string(), mirror.label.to_string()))
+            .collect();
+        if group == Group::Default
+            && let Some(vendor) = self.cloud
+        {
+            let intranet = vendor.intranet_host().to_string();
+            if !entries.iter().any(|(host, _)| host == &intranet) {
+                let label = list
+                    .iter()
+                    .find(|mirror| vendor.matches_public_host(mirror.host))
+                    .map(|mirror| format!("{} (intranet)", mirror.label))
+                    .unwrap_or_else(|| format!("{} (intranet)", vendor.display_name()));
+                entries.push((intranet, label));
+            }
+        }
+        let hosts: Vec<String> = entries.iter().map(|(host, _)| host.clone()).collect();
         let mut results = probe_all(
             &hosts,
             |host| probe_paths(&self.system, host),
@@ -99,12 +124,12 @@ impl App {
         if let Some(path) = required_base_path(&self.system) {
             filter_http_path(&mut results, &path, PROBE_TIMEOUT);
         }
-        let mut rows: Vec<RowData> = list
-            .iter()
+        let mut rows: Vec<RowData> = entries
+            .into_iter()
             .zip(results)
-            .map(|(mirror, result)| RowData {
-                host: mirror.host.to_string(),
-                label: mirror.label.to_string(),
+            .map(|((host, label), result)| RowData {
+                host,
+                label,
                 status: result.status,
                 latency_ms: result.latency_ms,
             })
@@ -196,16 +221,51 @@ impl App {
         self.pending_probe = Some(self.group);
     }
 
+    /// 当前选中行最终使用的镜像 host 与协议（自动应用云厂商内网镜像）。
+    pub fn selected_target(&self) -> (String, Protocol) {
+        let Some(row) = self.rows.get(self.selected) else {
+            return (String::new(), self.protocol);
+        };
+        if row.host == OFFICIAL {
+            return (row.host.clone(), self.protocol);
+        }
+        self.effective_target(&row.host)
+    }
+
+    fn effective_target(&self, host: &str) -> (String, Protocol) {
+        let Some(vendor) = self.cloud else {
+            return (host.to_string(), self.protocol);
+        };
+        if host == vendor.intranet_host() {
+            return (host.to_string(), intranet_protocol(vendor, self.protocol));
+        }
+        if vendor.matches_public_host(host) {
+            let intranet = vendor.intranet_host();
+            let available = self
+                .rows
+                .iter()
+                .any(|row| row.host == intranet && row.status == ProbeStatus::Verified);
+            if available {
+                return (
+                    intranet.to_string(),
+                    intranet_protocol(vendor, self.protocol),
+                );
+            }
+        }
+        (host.to_string(), self.protocol)
+    }
+
     fn apply_selected(&mut self) {
         let Some(row) = self.rows.get(self.selected) else {
             self.status = "No mirror selected".to_string();
             return;
         };
-        let host = row.host.clone();
-        let endpoint = if host == OFFICIAL {
+        let is_official = row.host == OFFICIAL;
+        let endpoint = if is_official {
             official_endpoint(&self.system, self.protocol)
         } else {
-            build_endpoint(&self.system, &host, self.protocol)
+            let (host, protocol) = self.selected_target();
+            build_endpoint(&self.system, &host, protocol)
         };
         if self.root == Path::new("/")
             && let Err(error) = ensure_root()

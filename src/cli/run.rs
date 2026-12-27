@@ -7,12 +7,13 @@ use crate::cli::args::{Cli, Command, SwitchOptions, TuiArgs};
 use crate::errors::{Error, Result};
 use crate::logger;
 use crate::mirror::{
-    Endpoint, Group, OFFICIAL, Protocol, build_endpoint, fastest, filter_http_path,
-    filter_rsync_capable, find_by_id, known_hosts, mirrors, official_endpoint, probe_all,
-    probe_paths, required_base_path,
+    Endpoint, Group, OFFICIAL, ProbeStatus, Protocol, build_endpoint, fastest, filter_http_path,
+    filter_rsync_capable, find_by_id, intranet_protocol, intranet_target, known_hosts,
+    measure_mirror, mirrors, normalize_host, official_endpoint, probe_all, probe_paths,
+    required_base_path,
 };
 use crate::source::{ApplyOptions, SwitchPlan, apply, build_plan, ensure_root};
-use crate::system::{Distro, SystemInfo, detect};
+use crate::system::{CloudVendor, Distro, SystemInfo, detect, detect_cloud};
 use crate::tui;
 
 /// 单镜像测速超时时间。
@@ -95,7 +96,19 @@ fn run_auto(options: &SwitchOptions) -> Result<()> {
     let root = options.root.as_path();
     let sys = detect(root)?;
     logger::info(&format!("detected system: {}", sys.summary()));
-    let endpoint = choose_endpoint(&sys, options, group, protocol)?;
+    let cloud = if root == Path::new("/") {
+        detect_cloud()
+    } else {
+        None
+    };
+    if let Some(vendor) = cloud {
+        logger::info(&format!(
+            "detected cloud: {} (intranet mirror: {})",
+            vendor.display_name(),
+            vendor.intranet_host()
+        ));
+    }
+    let endpoint = choose_endpoint(&sys, options, group, protocol, cloud)?;
     logger::info(&format!("selected mirror: {}", endpoint.display()));
     let plan = build_plan(&sys, &endpoint, root)?;
     if plan.changes.is_empty() {
@@ -131,6 +144,7 @@ fn choose_endpoint(
     options: &SwitchOptions,
     group: Option<Group>,
     protocol: Protocol,
+    cloud: Option<CloudVendor>,
 ) -> Result<Endpoint> {
     if options.official {
         return Ok(official_endpoint(sys, protocol));
@@ -151,16 +165,16 @@ fn choose_endpoint(
             ))
         })?;
         logger::info(&format!("using source: {} ({})", mirror.id, mirror.label));
-        return Ok(build_endpoint(sys, mirror.host, protocol));
+        return Ok(mirror_endpoint(sys, mirror.host, protocol, cloud));
     }
     if let Some(host) = &options.mirror {
         if host.trim().is_empty() {
             return Err(Error::Input("--mirror must not be empty".to_string()));
         }
-        return Ok(build_endpoint(sys, host, protocol));
+        return Ok(mirror_endpoint(sys, host, protocol, cloud));
     }
     // 未指定分组时并发探测全部镜像，选择最快的源。
-    let (candidates, scope) = match group {
+    let (mut candidates, scope) = match group {
         Some(group) => (
             mirrors(group)
                 .iter()
@@ -173,6 +187,12 @@ fn choose_endpoint(
             "all groups".to_string(),
         ),
     };
+    if let Some(vendor) = cloud
+        && matches!(group, None | Some(Group::Default))
+        && !candidates.iter().any(|host| host == vendor.intranet_host())
+    {
+        candidates.push(vendor.intranet_host().to_string());
+    }
     logger::info(&format!(
         "testing {} mirrors in {}...",
         candidates.len(),
@@ -189,7 +209,43 @@ fn choose_endpoint(
         .ok_or_else(|| Error::NoMirror(format!("no reachable mirror found in {scope}")))?;
     let latency = best.latency_ms.or(best.total_ms).unwrap_or(0);
     logger::info(&format!("fastest mirror: {} ({latency} ms)", best.host));
-    Ok(build_endpoint(sys, &best.host, protocol))
+    let best_host = best.host.clone();
+    let mut best_protocol = protocol;
+    if let Some(vendor) = cloud
+        && vendor.intranet_host() == best_host
+    {
+        logger::info(&format!("using {} intranet mirror", vendor.display_name()));
+        best_protocol = intranet_protocol(vendor, protocol);
+    }
+    Ok(build_endpoint(sys, &best_host, best_protocol))
+}
+
+fn mirror_endpoint(
+    sys: &SystemInfo,
+    host: &str,
+    protocol: Protocol,
+    cloud: Option<CloudVendor>,
+) -> Endpoint {
+    if let Some(vendor) = cloud
+        && let Some((target, target_protocol)) = intranet_target(vendor, host, protocol)
+    {
+        let already_intranet = normalize_host(host).eq_ignore_ascii_case(vendor.intranet_host());
+        if already_intranet || intranet_repo_available(sys, &target) {
+            logger::info(&format!(
+                "using {} intranet mirror: {target}",
+                vendor.display_name()
+            ));
+            return build_endpoint(sys, &target, target_protocol);
+        }
+        logger::info(&format!(
+            "intranet mirror {target} is unavailable, falling back to {host}"
+        ));
+    }
+    build_endpoint(sys, host, protocol)
+}
+
+fn intranet_repo_available(sys: &SystemInfo, host: &str) -> bool {
+    measure_mirror(host, &probe_paths(sys, host), PROBE_TIMEOUT).status == ProbeStatus::Verified
 }
 
 fn print_distros() {
