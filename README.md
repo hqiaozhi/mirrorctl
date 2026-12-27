@@ -1,3 +1,72 @@
 # mirrorctl
 
-linux常用发行版自动换源工具。
+Linux 通用发行版换源工具：自动识别系统、测速选择最快镜像并切换软件源，同时提供交互式终端界面。
+
+支持 Debian、Ubuntu、Kali、Linux Mint、Deepin、RHEL、CentOS、Rocky Linux、AlmaLinux、Oracle Linux、Fedora、openEuler、Anolis OS、OpenCloudOS、Arch Linux、Manjaro、Alpine、openSUSE Leap/Tumbleweed、Gentoo、Void Linux。
+
+## 构建
+
+依赖：Rust、cargo-zigbuild、zig、nfpm、wixl（Windows 安装包）、hdiutil（macOS 安装包）。
+
+```sh
+make
+```
+
+产物输出到 `dist/`，包含多平台二进制、deb/rpm 安装包以及 msi/dmg 安装包。也可直接用 `cargo build --release` 构建当前平台可执行文件。
+
+## 安装
+
+从 `dist/` 选择对应平台的安装包安装，例如：
+
+```sh
+sudo dpkg -i dist/mirrorctl_0.1.0_amd64.deb
+sudo rpm -i dist/mirrorctl-0.1.0-1.x86_64.rpm
+```
+
+## 使用
+
+自动探测最快镜像并切换软件源（需要 root 权限）：
+
+```sh
+sudo mirrorctl
+```
+
+查看帮助与版本：
+
+```sh
+mirrorctl -h
+mirrorctl --version
+```
+
+启动交互式换源界面：
+
+```sh
+sudo mirrorctl tui
+```
+
+常用选项：
+
+```sh
+# 指定镜像分组：default（默认）、edu（教育网）、abroad（海外）
+sudo mirrorctl -g edu
+
+# 指定协议：https（默认）或 http
+sudo mirrorctl -p http
+
+# 跳过测速，使用指定镜像
+sudo mirrorctl -m mirrors.ustc.edu.cn
+
+# 恢复官方源
+sudo mirrorctl --official
+
+# 仅预览将要修改的源文件，不写入
+mirrorctl --dry-run
+
+# 不备份原有源文件
+sudo mirrorctl --no-backup
+
+# TUI 指定分组与协议
+sudo mirrorctl tui -g edu -p https
+```
+
+换源前原文件会备份到 `/var/backups/mirrorctl/`。TUI 内按键：`↑/↓` 或 `j/k` 选择，`Enter` 确认应用，`p` 切换协议，`r` 重新测速，`Tab` 切换分组，`q` 退出。
