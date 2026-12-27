@@ -14,6 +14,8 @@ make
 
 产物输出到 `dist/`，包含多平台二进制、deb/rpm 安装包以及 msi/dmg 安装包。也可直接用 `cargo build --release` 构建当前平台可执行文件。
 
+OpenWrt 路由器版本（musl 静态链接）会同时产出 `openwrt-aarch64`、`openwrt-armv7`、`openwrt-mipsel`、`openwrt-mips`，其中 MIPS 目标依赖 nightly 工具链与 `rust-src`。首次构建前可执行 `make router-toolchain` 安装所需工具链组件，也可单独执行 `make router-bins` 只构建路由器版本。
+
 ## 安装
 
 从 `dist/` 选择对应平台的安装包安装，例如：

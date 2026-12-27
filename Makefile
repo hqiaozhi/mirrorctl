@@ -11,9 +11,18 @@ MACOS_AMD64 := x86_64-apple-darwin
 MACOS_ARM64 := aarch64-apple-darwin
 WINDOWS_AMD64 := x86_64-pc-windows-gnu
 
-.PHONY: all clean bins packages linux-packages dmg msi
+# OpenWrt 路由器 musl 静态目标：前两者为 Tier 2，后两者需 nightly 的 build-std
+ROUTER_ARM64 := aarch64-unknown-linux-musl
+ROUTER_ARMV7 := armv7-unknown-linux-musleabihf
+ROUTER_MIPSEL := mipsel-unknown-linux-musl
+ROUTER_MIPS := mips-unknown-linux-musl
+ROUTER_NIGHTLY := nightly
+# 路由器版本启用体积优化并关闭 unwind
+ROUTER_ENV := CARGO_PROFILE_RELEASE_OPT_LEVEL=z CARGO_PROFILE_RELEASE_CODEGEN_UNITS=1 CARGO_PROFILE_RELEASE_PANIC=abort
 
-all: bins packages
+.PHONY: all clean bins packages linux-packages dmg msi router-toolchain router-bins
+
+all: bins packages router-bins
 
 clean:
 	rm -rf $(DIST)
@@ -31,6 +40,22 @@ bins: clean
 	cargo zigbuild --release --target $(WINDOWS_AMD64)
 	cp target/$(WINDOWS_AMD64)/release/$(NAME).exe $(DIST)/$(NAME)-$(VERSION)-windows-amd64.exe
 	chmod +x $(DIST)/$(NAME)-$(VERSION)-linux-* $(DIST)/$(NAME)-$(VERSION)-darwin-*
+
+router-toolchain:
+	rustup toolchain install $(ROUTER_NIGHTLY) --profile minimal --component rust-src
+	rustup target add $(ROUTER_ARM64) $(ROUTER_ARMV7)
+
+router-bins: router-toolchain
+	@mkdir -p $(DIST)
+	$(ROUTER_ENV) cargo zigbuild --release --target $(ROUTER_ARM64)
+	cp target/$(ROUTER_ARM64)/release/$(NAME) $(DIST)/$(NAME)-$(VERSION)-openwrt-aarch64
+	$(ROUTER_ENV) cargo zigbuild --release --target $(ROUTER_ARMV7)
+	cp target/$(ROUTER_ARMV7)/release/$(NAME) $(DIST)/$(NAME)-$(VERSION)-openwrt-armv7
+	$(ROUTER_ENV) cargo +$(ROUTER_NIGHTLY) zigbuild --release --target $(ROUTER_MIPSEL) -Z build-std=std,panic_abort
+	cp target/$(ROUTER_MIPSEL)/release/$(NAME) $(DIST)/$(NAME)-$(VERSION)-openwrt-mipsel
+	$(ROUTER_ENV) cargo +$(ROUTER_NIGHTLY) zigbuild --release --target $(ROUTER_MIPS) -Z build-std=std,panic_abort
+	cp target/$(ROUTER_MIPS)/release/$(NAME) $(DIST)/$(NAME)-$(VERSION)-openwrt-mips
+	chmod +x $(DIST)/$(NAME)-$(VERSION)-openwrt-*
 
 packages: linux-packages dmg msi
 
