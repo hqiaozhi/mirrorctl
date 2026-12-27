@@ -129,7 +129,7 @@ pub fn build_endpoint(sys: &SystemInfo, raw_host: &str, protocol: Protocol) -> E
 /// 构造官方源端点。
 pub fn official_endpoint(sys: &SystemInfo, protocol: Protocol) -> Endpoint {
     let (host, branch, security) = official_addresses(sys);
-    let main_branch = if branch.is_empty() && matches!(sys.distro, Distro::Deepin | Distro::Manjaro) {
+    let main_branch = if branch.is_empty() && sys.distro == Distro::Deepin {
         repo_branch(sys, None)
     } else {
         branch.to_string()

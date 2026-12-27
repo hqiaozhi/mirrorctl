@@ -26,7 +26,8 @@ pub fn official_addresses(
             if sys.arch.is_x86() {
                 ("archive.ubuntu.com", "ubuntu", None)
             } else {
-                ("ports.ubuntu.com", "ubuntu-ports", None)
+                // ports.ubuntu.com 直接以仓库根目录提供服务
+                ("ports.ubuntu.com", "", None)
             }
         }
         Distro::Kali => ("http.kali.org", "kali", None),

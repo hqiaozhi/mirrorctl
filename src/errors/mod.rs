@@ -18,6 +18,8 @@ pub enum Error {
     Command { context: String, message: String },
     /// 没有可用镜像。
     NoMirror(String),
+    /// 内部异常（如系统时间不可用）。
+    Internal(String),
 }
 
 impl Error {
@@ -44,6 +46,7 @@ impl fmt::Display for Error {
             Self::Input(message) => write!(f, "{message}"),
             Self::Command { context, message } => write!(f, "{context}: {message}"),
             Self::NoMirror(message) => write!(f, "{message}"),
+            Self::Internal(message) => write!(f, "internal error: {message}"),
         }
     }
 }

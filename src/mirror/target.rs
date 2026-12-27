@@ -100,7 +100,15 @@ pub fn probe_paths(sys: &SystemInfo, raw_host: &str) -> Vec<String> {
             ));
             paths.push(join(branch, ""));
         }
-        Distro::OpenEuler | Distro::Gentoo | Distro::Void | Distro::Manjaro => {
+        Distro::Manjaro => {
+            paths.push(join(branch, &format!("stable/core/{arch}/core.db")));
+            paths.push(join(branch, ""));
+        }
+        Distro::Void => {
+            paths.push(join(branch, "live/current/"));
+            paths.push(join(branch, ""));
+        }
+        Distro::OpenEuler | Distro::Gentoo => {
             paths.push(join(branch, ""));
         }
     }
