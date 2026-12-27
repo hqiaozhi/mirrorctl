@@ -5,7 +5,11 @@ use crate::system::{Distro, SystemInfo};
 /// 返回官方源地址：(主仓库 host, 主仓库 branch 或空, 安全更新仓库 host/branch)。
 pub fn official_addresses(
     sys: &SystemInfo,
-) -> (&'static str, &'static str, Option<(&'static str, &'static str)>) {
+) -> (
+    &'static str,
+    &'static str,
+    Option<(&'static str, &'static str)>,
+) {
     match sys.distro {
         Distro::Debian => {
             if sys.version_major <= 11 {
@@ -75,9 +79,7 @@ pub fn official_addresses(
         }
         Distro::Manjaro => ("mirrors2.manjaro.org", "", None),
         Distro::Alpine => ("dl-cdn.alpinelinux.org", "alpine", None),
-        Distro::OpenSuseLeap | Distro::OpenSuseTumbleweed => {
-            ("download.opensuse.org", "", None)
-        }
+        Distro::OpenSuseLeap | Distro::OpenSuseTumbleweed => ("download.opensuse.org", "", None),
         Distro::Gentoo => ("distfiles.gentoo.org", "", None),
         Distro::Void => ("repo-default.voidlinux.org", "", None),
     }

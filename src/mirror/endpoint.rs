@@ -168,7 +168,11 @@ fn mint_base(sys: &SystemInfo, host: &str, official: bool) -> Option<RepoBase> {
             Some(RepoBase::new(host, branch))
         }
     } else {
-        let branch = if sys.arch.is_x86() { "ubuntu" } else { "ubuntu-ports" };
+        let branch = if sys.arch.is_x86() {
+            "ubuntu"
+        } else {
+            "ubuntu-ports"
+        };
         if official {
             let base_host = if sys.arch.is_x86() {
                 "archive.ubuntu.com"

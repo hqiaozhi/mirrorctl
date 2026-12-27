@@ -144,8 +144,9 @@ pub fn detect(root: &Path) -> Result<SystemInfo> {
 /// 使用指定架构字符串进行探测，便于测试注入。
 pub fn detect_with_arch(root: &Path, raw_arch: &str) -> Result<SystemInfo> {
     let release_path = root.join("etc/os-release");
-    let content = fs::read_to_string(&release_path)
-        .map_err(|error| Error::unsupported(format!("cannot read {}: {error}", release_path.display())))?;
+    let content = fs::read_to_string(&release_path).map_err(|error| {
+        Error::unsupported(format!("cannot read {}: {error}", release_path.display()))
+    })?;
     let values = parse_os_release(&content);
     let id = values
         .get("ID")
@@ -234,7 +235,9 @@ fn resolve_codename(
     }
     match distro {
         Distro::Debian => debian_codename(version_major).to_string(),
-        Distro::Ubuntu | Distro::LinuxMint => values.get("UBUNTU_CODENAME").cloned().unwrap_or_default(),
+        Distro::Ubuntu | Distro::LinuxMint => {
+            values.get("UBUNTU_CODENAME").cloned().unwrap_or_default()
+        }
         _ => String::new(),
     }
 }
@@ -255,7 +258,9 @@ fn debian_codename(major: u32) -> &'static str {
 fn current_arch() -> String {
     let output = Command::new("uname").arg("-m").output();
     match output {
-        Ok(output) if output.status.success() => String::from_utf8_lossy(&output.stdout).trim().to_string(),
+        Ok(output) if output.status.success() => {
+            String::from_utf8_lossy(&output.stdout).trim().to_string()
+        }
         Ok(output) => {
             crate::logger::warn(&format!(
                 "uname -m exited with status {}, falling back to compile-time arch",
@@ -296,7 +301,10 @@ mod tests {
 
     #[test]
     fn detects_ubuntu_version_and_codename() {
-        let info = detect_os("NAME=\"Ubuntu\"\nID=ubuntu\nVERSION_ID=\"24.04\"\nVERSION_CODENAME=noble\n", "x86_64");
+        let info = detect_os(
+            "NAME=\"Ubuntu\"\nID=ubuntu\nVERSION_ID=\"24.04\"\nVERSION_CODENAME=noble\n",
+            "x86_64",
+        );
         assert_eq!(info.distro, Distro::Ubuntu);
         assert_eq!(info.version_major, 24);
         assert_eq!(info.codename, "noble");
@@ -305,7 +313,10 @@ mod tests {
 
     #[test]
     fn detects_centos_stream_by_name() {
-        let info = detect_os("NAME=\"CentOS Stream\"\nID=\"centos\"\nVERSION_ID=\"9\"\n", "aarch64");
+        let info = detect_os(
+            "NAME=\"CentOS Stream\"\nID=\"centos\"\nVERSION_ID=\"9\"\n",
+            "aarch64",
+        );
         assert_eq!(info.distro, Distro::CentOSStream);
         assert_eq!(info.version_major, 9);
         assert!(!info.arch.is_x86());
@@ -313,11 +324,17 @@ mod tests {
 
     #[test]
     fn detects_rocky_and_debian_codename_fallback() {
-        let rocky = detect_os("NAME=\"Rocky Linux\"\nID=\"rocky\"\nVERSION_ID=\"9.4\"\n", "x86_64");
+        let rocky = detect_os(
+            "NAME=\"Rocky Linux\"\nID=\"rocky\"\nVERSION_ID=\"9.4\"\n",
+            "x86_64",
+        );
         assert_eq!(rocky.distro, Distro::Rocky);
         assert_eq!(rocky.version_major, 9);
 
-        let debian = detect_os("PRETTY_NAME=\"Debian GNU/Linux 12\"\nID=debian\nVERSION_ID=\"12\"\n", "x86_64");
+        let debian = detect_os(
+            "PRETTY_NAME=\"Debian GNU/Linux 12\"\nID=debian\nVERSION_ID=\"12\"\n",
+            "x86_64",
+        );
         assert_eq!(debian.distro, Distro::Debian);
         assert_eq!(debian.codename, "bookworm");
     }

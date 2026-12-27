@@ -155,9 +155,13 @@ mod tests {
     fn ubuntu_deb822_detected_from_existing_file() {
         let root = std::env::temp_dir().join(format!("mirrorctl-deb822-{}", std::process::id()));
         std::fs::create_dir_all(root.join("etc/apt/sources.list.d")).expect("mkdir");
-        std::fs::write(root.join("etc/apt/sources.list"), "deb http://archive.ubuntu.com/ubuntu noble main\n")
-            .expect("write sources.list");
-        std::fs::write(root.join("etc/apt/sources.list.d/ubuntu.sources"), "old").expect("write ubuntu.sources");
+        std::fs::write(
+            root.join("etc/apt/sources.list"),
+            "deb http://archive.ubuntu.com/ubuntu noble main\n",
+        )
+        .expect("write sources.list");
+        std::fs::write(root.join("etc/apt/sources.list.d/ubuntu.sources"), "old")
+            .expect("write ubuntu.sources");
         let sys = SystemInfo {
             distro: Distro::Ubuntu,
             name: "Ubuntu".to_string(),
@@ -173,8 +177,16 @@ mod tests {
         assert_eq!(changes.len(), 2);
         assert_eq!(changes[0].path, UBUNTU_SOURCES);
         assert!(changes[0].content.contains("Types: deb"));
-        assert!(changes[0].content.contains("Suites: noble noble-updates noble-backports"));
-        assert!(changes[0].content.contains("Components: main restricted universe multiverse"));
+        assert!(
+            changes[0]
+                .content
+                .contains("Suites: noble noble-updates noble-backports")
+        );
+        assert!(
+            changes[0]
+                .content
+                .contains("Components: main restricted universe multiverse")
+        );
         assert_eq!(changes[1].path, SOURCES_LIST);
         assert!(!files::has_active_lines(&changes[1].content));
         std::fs::remove_dir_all(&root).expect("cleanup");

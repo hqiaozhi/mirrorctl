@@ -58,7 +58,11 @@ mod tests {
     #[test]
     fn replaces_existing_assignment_without_duplicates() {
         let input = "CFLAGS=\"-O2\"\nGENTOO_MIRRORS=\"https://old.example\"\n";
-        let output = replace_or_append(input, "GENTOO_MIRRORS=", "GENTOO_MIRRORS=\"https://new.example\"");
+        let output = replace_or_append(
+            input,
+            "GENTOO_MIRRORS=",
+            "GENTOO_MIRRORS=\"https://new.example\"",
+        );
         assert_eq!(
             output.matches("GENTOO_MIRRORS=").count(),
             1,
@@ -69,7 +73,11 @@ mod tests {
 
     #[test]
     fn appends_when_missing() {
-        let output = replace_or_append("[gcc]\n", "GENTOO_MIRRORS=", "GENTOO_MIRRORS=\"https://new.example\"");
+        let output = replace_or_append(
+            "[gcc]\n",
+            "GENTOO_MIRRORS=",
+            "GENTOO_MIRRORS=\"https://new.example\"",
+        );
         assert!(output.ends_with("GENTOO_MIRRORS=\"https://new.example\"\n"));
     }
 }

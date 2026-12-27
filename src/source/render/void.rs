@@ -63,9 +63,13 @@ mod tests {
     fn rewrites_default_repository_lines() {
         let input = "repository=https://repo-default.voidlinux.org/current\nrepository=https://repo-default.voidlinux.org/current/nonfree\n";
         let output = rewrite_repositories(input, "https://mirrors.tuna.tsinghua.edu.cn/voidlinux");
-        assert!(output.contains("repository=https://mirrors.tuna.tsinghua.edu.cn/voidlinux/current\n"));
-        assert!(output.contains(
-            "repository=https://mirrors.tuna.tsinghua.edu.cn/voidlinux/current/nonfree"
-        ));
+        assert!(
+            output.contains("repository=https://mirrors.tuna.tsinghua.edu.cn/voidlinux/current\n")
+        );
+        assert!(
+            output.contains(
+                "repository=https://mirrors.tuna.tsinghua.edu.cn/voidlinux/current/nonfree"
+            )
+        );
     }
 }

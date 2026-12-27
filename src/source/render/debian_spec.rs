@@ -22,11 +22,16 @@ impl AptSpec {
             lines.push(format!("deb {url} {suite} {}", self.components));
             lines.push(format!("# deb-src {url} {suite} {}", self.components));
         }
-        if let (Some(security_url), Some(security_suite)) = (&self.security_url, &self.security_suite) {
+        if let (Some(security_url), Some(security_suite)) =
+            (&self.security_url, &self.security_suite)
+        {
             let surl = with_slash(security_url);
             lines.push("# Security updates".to_string());
             lines.push(format!("deb {surl} {security_suite} {}", self.components));
-            lines.push(format!("# deb-src {surl} {security_suite} {}", self.components));
+            lines.push(format!(
+                "# deb-src {surl} {security_suite} {}",
+                self.components
+            ));
         }
         if !self.disabled_suites.is_empty() {
             lines.push("# Disabled updates".to_string());
@@ -50,7 +55,9 @@ impl AptSpec {
                 &self.signed_by,
             )),
         ];
-        if let (Some(security_url), Some(security_suite)) = (&self.security_url, &self.security_suite) {
+        if let (Some(security_url), Some(security_suite)) =
+            (&self.security_url, &self.security_suite)
+        {
             blocks.push("# Security updates".to_string());
             blocks.push(deb822_block(
                 "deb",
@@ -96,7 +103,13 @@ impl AptSpec {
 }
 
 /// 生成单个 deb822 stanza。
-pub fn deb822_block(types: &str, url: &str, suites: &str, components: &str, signed_by: &str) -> String {
+pub fn deb822_block(
+    types: &str,
+    url: &str,
+    suites: &str,
+    components: &str,
+    signed_by: &str,
+) -> String {
     format!(
         "Types: {types}\nURIs: {}\nSuites: {suites}\nComponents: {components}\nSigned-By: {signed_by}",
         with_slash(url)

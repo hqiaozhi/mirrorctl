@@ -37,10 +37,7 @@ impl ProbeResult {
             ProbeStatus::Reachable => 1,
             ProbeStatus::Unreachable => 2,
         };
-        let score = self
-            .total_ms
-            .or(self.latency_ms)
-            .unwrap_or(u64::MAX);
+        let score = self.total_ms.or(self.latency_ms).unwrap_or(u64::MAX);
         (class, score)
     }
 

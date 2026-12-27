@@ -20,7 +20,11 @@ mod tests {
     #[test]
     fn replaces_both_schemes_and_keeps_suffix() {
         let line = "baseurl=http://repo.example.org/os/$basearch/";
-        let updated = replace_scheme_prefix(line, "repo.example.org", "https://mirror.example.com/repo/");
-        assert_eq!(updated, "baseurl=https://mirror.example.com/repo/os/$basearch/");
+        let updated =
+            replace_scheme_prefix(line, "repo.example.org", "https://mirror.example.com/repo/");
+        assert_eq!(
+            updated,
+            "baseurl=https://mirror.example.com/repo/os/$basearch/"
+        );
     }
 }

@@ -57,8 +57,9 @@ pub fn apply(plan: &SwitchPlan, root: &Path, options: &ApplyOptions) -> Result<A
     for change in &plan.changes {
         let target = change.target(root);
         if let Some(parent) = target.parent() {
-            fs::create_dir_all(parent)
-                .map_err(|error| Error::io(format!("create directory {}", parent.display()), error))?;
+            fs::create_dir_all(parent).map_err(|error| {
+                Error::io(format!("create directory {}", parent.display()), error)
+            })?;
         }
         fs::write(&target, change.content.as_bytes())
             .map_err(|error| Error::io(format!("write {}", target.display()), error))?;
@@ -87,7 +88,10 @@ fn backup_existing(plan: &SwitchPlan, root: &Path) -> Result<PathBuf> {
         let backup = backup_dir.join(change.path.trim_start_matches('/'));
         if let Some(parent) = backup.parent() {
             fs::create_dir_all(parent).map_err(|error| {
-                Error::io(format!("create backup directory {}", parent.display()), error)
+                Error::io(
+                    format!("create backup directory {}", parent.display()),
+                    error,
+                )
             })?;
         }
         fs::copy(&target, &backup).map_err(|error| {

@@ -42,7 +42,10 @@ impl fmt::Display for Error {
         match self {
             Self::Io { context, source } => write!(f, "{context}: {source}"),
             Self::Unsupported(message) => write!(f, "{message}"),
-            Self::PermissionDenied => write!(f, "permission denied, please run as root (e.g. sudo mirrorctl)"),
+            Self::PermissionDenied => write!(
+                f,
+                "permission denied, please run as root (e.g. sudo mirrorctl)"
+            ),
             Self::Input(message) => write!(f, "{message}"),
             Self::Command { context, message } => write!(f, "{context}: {message}"),
             Self::NoMirror(message) => write!(f, "{message}"),

@@ -11,11 +11,7 @@ pub fn probe_paths(sys: &SystemInfo, raw_host: &str) -> Vec<String> {
     let mut paths = Vec::new();
 
     match sys.distro {
-        Distro::Debian
-        | Distro::Ubuntu
-        | Distro::Kali
-        | Distro::LinuxMint
-        | Distro::Deepin => {
+        Distro::Debian | Distro::Ubuntu | Distro::Kali | Distro::LinuxMint | Distro::Deepin => {
             let suite = if sys.codename.is_empty() {
                 sys.version_id.clone()
             } else {
@@ -36,13 +32,22 @@ pub fn probe_paths(sys: &SystemInfo, raw_host: &str) -> Vec<String> {
             } else {
                 format!("v{}.{}", sys.version_major, minor_version(&sys.version_id))
             };
-            paths.push(join(branch, &format!("{version}/main/{arch}/APKINDEX.tar.gz")));
-            paths.push(join(branch, &format!("{version}/main/x86_64/APKINDEX.tar.gz")));
+            paths.push(join(
+                branch,
+                &format!("{version}/main/{arch}/APKINDEX.tar.gz"),
+            ));
+            paths.push(join(
+                branch,
+                &format!("{version}/main/x86_64/APKINDEX.tar.gz"),
+            ));
         }
         Distro::OpenSuseLeap => {
             paths.push(join(
                 branch,
-                &format!("distribution/leap/{}/repo/oss/repodata/repomd.xml", sys.version_id),
+                &format!(
+                    "distribution/leap/{}/repo/oss/repodata/repomd.xml",
+                    sys.version_id
+                ),
             ));
         }
         Distro::OpenSuseTumbleweed => {
@@ -72,13 +77,19 @@ pub fn probe_paths(sys: &SystemInfo, raw_host: &str) -> Vec<String> {
             } else {
                 paths.push(join(
                     branch,
-                    &format!("{}-stream/BaseOS/{arch}/os/repodata/repomd.xml", sys.version_major),
+                    &format!(
+                        "{}-stream/BaseOS/{arch}/os/repodata/repomd.xml",
+                        sys.version_major
+                    ),
                 ));
             }
         }
         Distro::CentOS | Distro::Rhel => {
             if sys.version_major == 7 {
-                paths.push(join(branch, &format!("7.9.2009/os/{arch}/repodata/repomd.xml")));
+                paths.push(join(
+                    branch,
+                    &format!("7.9.2009/os/{arch}/repodata/repomd.xml"),
+                ));
             } else {
                 paths.push(join(
                     branch,

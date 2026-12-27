@@ -132,7 +132,9 @@ fn elapsed_ms(start: Instant) -> u64 {
 }
 
 fn find_header_end(data: &[u8]) -> Option<usize> {
-    data.windows(4).position(|window| window == b"\r\n\r\n").map(|index| index + 4)
+    data.windows(4)
+        .position(|window| window == b"\r\n\r\n")
+        .map(|index| index + 4)
 }
 
 fn parse_status(head: &[u8]) -> Result<u16, String> {
