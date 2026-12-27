@@ -35,6 +35,32 @@ pub enum Distro {
 }
 
 impl Distro {
+    /// 全部支持的发行版。
+    pub const ALL: [Self; 22] = [
+        Self::Debian,
+        Self::Ubuntu,
+        Self::Kali,
+        Self::LinuxMint,
+        Self::Deepin,
+        Self::Rhel,
+        Self::CentOS,
+        Self::CentOSStream,
+        Self::Rocky,
+        Self::AlmaLinux,
+        Self::Oracle,
+        Self::Fedora,
+        Self::OpenEuler,
+        Self::Anolis,
+        Self::OpenCloudOS,
+        Self::Arch,
+        Self::Manjaro,
+        Self::Alpine,
+        Self::OpenSuseLeap,
+        Self::OpenSuseTumbleweed,
+        Self::Gentoo,
+        Self::Void,
+    ];
+
     /// 发行版展示名称。
     pub fn display_name(self) -> &'static str {
         match self {

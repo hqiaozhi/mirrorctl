@@ -38,6 +38,13 @@ mirrorctl -h
 mirrorctl --version
 ```
 
+查看支持的 Linux 发行版：
+
+```sh
+mirrorctl -d
+mirrorctl --distros
+```
+
 查看可选源（显示 ID、名称、地址）：
 
 ```sh

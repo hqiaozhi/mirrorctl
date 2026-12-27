@@ -29,6 +29,10 @@ pub struct SwitchOptions {
     #[arg(short, long)]
     pub list: bool,
 
+    /// List supported Linux distributions
+    #[arg(short = 'd', long)]
+    pub distros: bool,
+
     /// Use a source by id and skip speed test
     #[arg(
         short = 'u',
@@ -112,6 +116,7 @@ mod tests {
         let cli = Cli::try_parse_from(["mirrorctl"]).expect("parse");
         assert!(cli.command.is_none());
         assert!(!cli.options.list);
+        assert!(!cli.options.distros);
         assert!(cli.options.use_source.is_none());
         assert!(cli.options.mirror.is_none());
         assert!(cli.options.group.is_none());
@@ -150,6 +155,14 @@ mod tests {
         assert!(cli.options.list);
         let short = Cli::try_parse_from(["mirrorctl", "-l"]).expect("parse");
         assert!(short.options.list);
+    }
+
+    #[test]
+    fn parses_distros_flag() {
+        let long = Cli::try_parse_from(["mirrorctl", "--distros"]).expect("parse");
+        assert!(long.options.distros);
+        let short = Cli::try_parse_from(["mirrorctl", "-d"]).expect("parse");
+        assert!(short.options.distros);
     }
 
     #[test]

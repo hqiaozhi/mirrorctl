@@ -11,7 +11,7 @@ use crate::mirror::{
     official_endpoint, probe_all, probe_paths,
 };
 use crate::source::{ApplyOptions, SwitchPlan, apply, build_plan, ensure_root};
-use crate::system::{SystemInfo, detect};
+use crate::system::{Distro, SystemInfo, detect};
 use crate::tui;
 
 /// 单镜像测速超时时间。
@@ -72,6 +72,10 @@ fn resolve_group(raw: Option<&str>) -> Result<Option<Group>> {
 
 fn run_auto(options: &SwitchOptions) -> Result<()> {
     let protocol = resolve_protocol(options)?;
+    if options.distros {
+        print_distros();
+        return Ok(());
+    }
     if options.list {
         print_sources(options, protocol)?;
         return Ok(());
@@ -179,6 +183,13 @@ fn choose_endpoint(
     let score = best.total_ms.or(best.latency_ms).unwrap_or(0);
     logger::info(&format!("fastest mirror: {} ({score} ms)", best.host));
     Ok(build_endpoint(sys, &best.host, protocol))
+}
+
+fn print_distros() {
+    println!("Supported Linux distributions:");
+    for distro in Distro::ALL {
+        println!("  {}", distro.display_name());
+    }
 }
 
 fn print_sources(options: &SwitchOptions, protocol: Protocol) -> Result<()> {
