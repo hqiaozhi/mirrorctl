@@ -2,7 +2,25 @@
 # mirrorctl 一键自动换源脚本：按当前系统与架构从 GitHub Release 下载对应二进制并执行。
 set -eu
 
-VERSION="${MIRRORCTL_VERSION:-v0.1.0}"
+DEFAULT_VERSION="v0.1.0"
+
+detect_latest_version() {
+  if command -v curl >/dev/null 2>&1; then
+    curl -fsSLI -o /dev/null -w '%{url_effective}' \
+      https://github.com/hqiaozhi/mirrorctl/releases/latest 2>/dev/null \
+      | sed -n 's#.*/tag/##p'
+  elif command -v wget >/dev/null 2>&1; then
+    wget -qO- https://api.github.com/repos/hqiaozhi/mirrorctl/releases/latest 2>/dev/null \
+      | sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p' | head -n 1
+  fi
+}
+
+if [ -n "${MIRRORCTL_VERSION:-}" ]; then
+  VERSION="$MIRRORCTL_VERSION"
+else
+  VERSION="$(detect_latest_version || true)"
+  [ -n "$VERSION" ] || VERSION="$DEFAULT_VERSION"
+fi
 
 if [ "$(uname -s)" != "Linux" ]; then
   echo "mirrorctl only supports Linux and OpenWrt" >&2

@@ -30,10 +30,10 @@ sudo rpm -i dist/mirrorctl-0.1.0-1.x86_64.rpm
 直接执行发布页脚本，自动识别系统与架构、下载对应二进制并完成自动换源（需要 root 权限）：
 
 ```sh
-sudo sh -c "$(curl -fsSL https://github.com/hqiaozhi/mirrorctl/releases/download/v0.1.0/mirrorctl.sh)"
+sudo sh -c "$(curl -fsSL https://github.com/hqiaozhi/mirrorctl/releases/latest/download/mirrorctl.sh)"
 ```
 
-脚本支持 Linux `amd64`/`arm64` 以及 OpenWrt `aarch64`/`armv7`/`mipsel`/`mips`，默认使用 `v0.1.0`，可通过环境变量 `MIRRORCTL_VERSION` 指定其他版本。
+脚本支持 Linux `amd64`/`arm64` 以及 OpenWrt `aarch64`/`armv7`/`mipsel`/`mips`，默认自动识别最新 Release 版本，可通过环境变量 `MIRRORCTL_VERSION` 指定其他版本（如 `v0.1.0`）。
 
 ## 使用
 
