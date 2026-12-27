@@ -17,7 +17,7 @@ pub fn plan(_sys: &SystemInfo, endpoint: &Endpoint, root: &Path) -> Result<Vec<F
     let existing_make = files::read_existing(root, MAKE_CONF).unwrap_or_default();
     let make_line = format!("GENTOO_MIRRORS=\"{mirror}\"");
     let make_conf = replace_or_append(&existing_make, "GENTOO_MIRRORS=", &make_line);
-    let sync_uri = format!("sync-uri = rsync://{}/gentoo-portage", endpoint.main.host);
+    let sync_uri = format!("sync-uri = {}", portage_sync_uri(endpoint));
     let repos_conf = match files::read_existing(root, GENTOO_CONF) {
         Some(content) => replace_or_append(&content, "sync-uri", &sync_uri),
         None => format!(
@@ -28,6 +28,21 @@ pub fn plan(_sys: &SystemInfo, endpoint: &Endpoint, root: &Path) -> Result<Vec<F
         FileChange::new(MAKE_CONF, make_conf),
         FileChange::new(GENTOO_CONF, repos_conf),
     ])
+}
+
+/// 官方源使用 rsync.gentoo.org，镜像源使用镜像主机上的 gentoo-portage 模块。
+fn portage_sync_uri(endpoint: &Endpoint) -> String {
+    let host = if endpoint.official {
+        "rsync.gentoo.org"
+    } else {
+        endpoint
+            .main
+            .host
+            .split('/')
+            .next()
+            .unwrap_or(&endpoint.main.host)
+    };
+    format!("rsync://{host}/gentoo-portage")
 }
 
 fn replace_or_append(content: &str, key: &str, new_line: &str) -> String {

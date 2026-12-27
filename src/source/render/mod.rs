@@ -7,6 +7,7 @@ pub mod debian_spec;
 pub mod gentoo;
 pub mod mint;
 pub mod redhat;
+mod redhat_repo;
 pub mod suse;
 pub mod url;
 pub mod void;
