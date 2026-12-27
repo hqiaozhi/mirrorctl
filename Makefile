@@ -19,6 +19,10 @@ ROUTER_MIPS := mips-unknown-linux-musl
 ROUTER_NIGHTLY := nightly
 # 路由器版本启用体积优化并关闭 unwind
 ROUTER_ENV := CARGO_PROFILE_RELEASE_OPT_LEVEL=z CARGO_PROFILE_RELEASE_CODEGEN_UNITS=1 CARGO_PROFILE_RELEASE_PANIC=abort
+# Zig 0.17 的 libzigc 与 rustc 的 strip 链接参数在 MIPS 目标下冲突，改为链接后由 rust-objcopy 去符号
+ROUTER_MIPS_ENV := $(ROUTER_ENV) CARGO_PROFILE_RELEASE_STRIP=none
+RUST_HOST := $(shell rustc +$(ROUTER_NIGHTLY) -vV | sed -n 's/^host: //p')
+RUST_OBJCOPY := $(shell rustc +$(ROUTER_NIGHTLY) --print sysroot)/lib/rustlib/$(RUST_HOST)/bin/rust-objcopy
 
 .PHONY: all clean bins packages linux-packages dmg msi router-toolchain router-bins
 
@@ -51,10 +55,12 @@ router-bins: router-toolchain
 	cp target/$(ROUTER_ARM64)/release/$(NAME) $(DIST)/$(NAME)-$(VERSION)-openwrt-aarch64
 	$(ROUTER_ENV) cargo zigbuild --release --target $(ROUTER_ARMV7)
 	cp target/$(ROUTER_ARMV7)/release/$(NAME) $(DIST)/$(NAME)-$(VERSION)-openwrt-armv7
-	$(ROUTER_ENV) cargo +$(ROUTER_NIGHTLY) zigbuild --release --target $(ROUTER_MIPSEL) -Z build-std=std,panic_abort
-	cp target/$(ROUTER_MIPSEL)/release/$(NAME) $(DIST)/$(NAME)-$(VERSION)-openwrt-mipsel
-	$(ROUTER_ENV) cargo +$(ROUTER_NIGHTLY) zigbuild --release --target $(ROUTER_MIPS) -Z build-std=std,panic_abort
-	cp target/$(ROUTER_MIPS)/release/$(NAME) $(DIST)/$(NAME)-$(VERSION)-openwrt-mips
+	$(ROUTER_MIPS_ENV) cargo +$(ROUTER_NIGHTLY) zigbuild --release --target $(ROUTER_MIPSEL) -Z build-std=std,panic_abort
+	rm -f $(DIST)/$(NAME)-$(VERSION)-openwrt-mipsel
+	$(RUST_OBJCOPY) --strip-all target/$(ROUTER_MIPSEL)/release/$(NAME) $(DIST)/$(NAME)-$(VERSION)-openwrt-mipsel
+	$(ROUTER_MIPS_ENV) cargo +$(ROUTER_NIGHTLY) zigbuild --release --target $(ROUTER_MIPS) -Z build-std=std,panic_abort
+	rm -f $(DIST)/$(NAME)-$(VERSION)-openwrt-mips
+	$(RUST_OBJCOPY) --strip-all target/$(ROUTER_MIPS)/release/$(NAME) $(DIST)/$(NAME)-$(VERSION)-openwrt-mips
 	chmod +x $(DIST)/$(NAME)-$(VERSION)-openwrt-*
 
 packages: linux-packages dmg msi
