@@ -1,0 +1,118 @@
+//! 发行版到镜像站仓库目录的映射规则。
+
+use crate::system::{Distro, SystemInfo};
+
+/// 镜像站上该发行版的默认仓库目录。
+pub fn repo_branch(sys: &SystemInfo, host: Option<&str>) -> String {
+    match sys.distro {
+        Distro::Debian => debian_main_branch(sys).to_string(),
+        Distro::Ubuntu => {
+            if sys.arch.is_x86() {
+                "ubuntu"
+            } else {
+                "ubuntu-ports"
+            }
+        }
+        .to_string(),
+        Distro::Kali => "kali".to_string(),
+        Distro::LinuxMint => "linuxmint".to_string(),
+        Distro::Deepin => {
+            if sys.version_major >= 25 && !sys.codename.is_empty() {
+                format!("deepin/{}", sys.codename.to_ascii_lowercase())
+            } else {
+                "deepin".to_string()
+            }
+        }
+        Distro::Rhel => match sys.version_major {
+            7 | 8 => alt_arch_or_vault(sys),
+            _ => "centos-stream".to_string(),
+        },
+        Distro::CentOS => alt_arch_or_vault(sys),
+        Distro::CentOSStream | Distro::Oracle => {
+            if sys.version_major == 8 {
+                alt_arch_or_vault(sys)
+            } else {
+                "centos-stream".to_string()
+            }
+        }
+        Distro::Rocky => {
+            let host = host.unwrap_or_default();
+            if host == "mirrors.aliyun.com" || host == "mirrors.volces.com" {
+                "rockylinux".to_string()
+            } else {
+                "rocky".to_string()
+            }
+        }
+        Distro::AlmaLinux => "almalinux".to_string(),
+        Distro::Fedora => {
+            if sys.version_major > 0 && sys.version_major < 39 {
+                "fedora-archive".to_string()
+            } else {
+                "fedora".to_string()
+            }
+        }
+        Distro::OpenEuler => "openeuler".to_string(),
+        Distro::Anolis => "anolis".to_string(),
+        Distro::OpenCloudOS => {
+            if sys.name.to_ascii_lowercase().contains("stream") {
+                "opencloudos-stream".to_string()
+            } else {
+                "opencloudos".to_string()
+            }
+        }
+        Distro::Arch => {
+            if sys.arch.is_x86() {
+                "archlinux"
+            } else {
+                "archlinuxarm"
+            }
+        }
+        .to_string(),
+        Distro::Manjaro => "manjaro".to_string(),
+        Distro::Alpine => "alpine".to_string(),
+        Distro::OpenSuseLeap | Distro::OpenSuseTumbleweed => "opensuse".to_string(),
+        Distro::Gentoo => "gentoo".to_string(),
+        Distro::Void => "voidlinux".to_string(),
+    }
+}
+
+/// Debian 主仓库目录：8~11 使用归档目录。
+pub fn debian_main_branch(sys: &SystemInfo) -> &'static str {
+    if debian_major(sys) <= 11 {
+        "debian-archive/debian"
+    } else {
+        "debian"
+    }
+}
+
+/// Debian 安全更新仓库目录：8~10 使用归档安全目录。
+pub fn debian_security_branch(sys: &SystemInfo) -> String {
+    if debian_major(sys) <= 10 {
+        "debian-archive/debian-security".to_string()
+    } else {
+        "debian-security".to_string()
+    }
+}
+
+/// Debian 大版本号：优先使用底层的 debian_codename。
+pub fn debian_major(sys: &SystemInfo) -> u32 {
+    match sys.debian_codename.as_deref().unwrap_or("") {
+        "jessie" => 8,
+        "stretch" => 9,
+        "buster" => 10,
+        "bullseye" => 11,
+        "bookworm" => 12,
+        "trixie" => 13,
+        "forky" => 14,
+        _ => sys.version_major,
+    }
+}
+
+fn alt_arch_or_vault(sys: &SystemInfo) -> String {
+    if sys.arch.is_x86() {
+        "centos-vault"
+    } else {
+        "centos-altarch"
+    }
+    .to_string()
+}

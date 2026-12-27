@@ -1,0 +1,204 @@
+//! 并行镜像测速：优先 HTTP 实际索引文件采样，失败回退 TCP 443 延迟。
+
+use std::sync::Arc;
+use std::thread;
+use std::time::Duration;
+
+use crate::mirror::endpoint::normalize_host;
+use crate::mirror::measure::{measure_http, tcp_latency};
+
+/// 探测状态。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ProbeStatus {
+    /// HTTP 探测到有效索引文件。
+    Verified,
+    /// 仅 TCP 443 可连通，未验证内容。
+    Reachable,
+    /// 无法连通。
+    Unreachable,
+}
+
+/// 单个镜像的探测结果。
+#[derive(Debug, Clone)]
+pub struct ProbeResult {
+    pub host: String,
+    pub status: ProbeStatus,
+    pub latency_ms: Option<u64>,
+    pub total_ms: Option<u64>,
+    pub bytes: usize,
+    pub detail: String,
+}
+
+impl ProbeResult {
+    /// 排序键：越小越快，仅用于挑选最优镜像。
+    pub fn rank_key(&self) -> (u8, u64) {
+        let class = match self.status {
+            ProbeStatus::Verified => 0,
+            ProbeStatus::Reachable => 1,
+            ProbeStatus::Unreachable => 2,
+        };
+        let score = self
+            .total_ms
+            .or(self.latency_ms)
+            .unwrap_or(u64::MAX);
+        (class, score)
+    }
+
+    /// 是否可用于换源（已验证或至少可连通）。
+    pub fn is_usable(&self) -> bool {
+        self.status != ProbeStatus::Unreachable
+    }
+}
+
+/// 探测单个镜像：依次尝试候选路径，全部失败则回退 TCP 443 延迟探测。
+pub fn measure_mirror(host: &str, paths: &[String], timeout: Duration) -> ProbeResult {
+    let host = normalize_host(host);
+    let (authority, prefix) = match host.split_once('/') {
+        Some((authority, prefix)) => (authority.to_string(), prefix.trim_matches('/').to_string()),
+        None => (host.clone(), String::new()),
+    };
+    let mut last_error = String::from("no probe path");
+    for path in paths {
+        let full_path = if prefix.is_empty() {
+            path.clone()
+        } else {
+            format!("{prefix}/{}", path.trim_start_matches('/'))
+        };
+        match measure_http(&authority, &full_path, timeout) {
+            Ok(sample) => {
+                return ProbeResult {
+                    host,
+                    status: ProbeStatus::Verified,
+                    latency_ms: Some(sample.latency_ms),
+                    total_ms: Some(sample.total_ms),
+                    bytes: sample.bytes,
+                    detail: format!("/{}", full_path.trim_start_matches('/')),
+                };
+            }
+            Err(error) => last_error = error,
+        }
+    }
+    match tcp_latency(&host, 443, timeout) {
+        Some(latency_ms) => ProbeResult {
+            host,
+            status: ProbeStatus::Reachable,
+            latency_ms: Some(latency_ms),
+            total_ms: None,
+            bytes: 0,
+            detail: "tcp/443 reachable".to_string(),
+        },
+        None => ProbeResult {
+            host,
+            status: ProbeStatus::Unreachable,
+            latency_ms: None,
+            total_ms: None,
+            bytes: 0,
+            detail: last_error,
+        },
+    }
+}
+
+/// 并行探测多个镜像，返回与输入 host 顺序一致的结果。
+pub fn probe_all<F>(hosts: &[String], paths_for: F, timeout: Duration) -> Vec<ProbeResult>
+where
+    F: Fn(&str) -> Vec<String> + Send + Sync,
+{
+    let paths_for = Arc::new(paths_for);
+    thread::scope(|scope| {
+        let handles: Vec<_> = hosts
+            .iter()
+            .map(|host| {
+                let paths_for = Arc::clone(&paths_for);
+                let host = host.clone();
+                scope.spawn(move || {
+                    let paths = paths_for(&host);
+                    measure_mirror(&host, &paths, timeout)
+                })
+            })
+            .collect();
+        handles
+            .into_iter()
+            .map(|handle| match handle.join() {
+                Ok(result) => result,
+                Err(_) => ProbeResult {
+                    host: String::new(),
+                    status: ProbeStatus::Unreachable,
+                    latency_ms: None,
+                    total_ms: None,
+                    bytes: 0,
+                    detail: "probe thread panicked".to_string(),
+                },
+            })
+            .collect()
+    })
+}
+
+/// 从探测结果中挑选最快的可用镜像。
+pub fn fastest(results: &[ProbeResult]) -> Option<&ProbeResult> {
+    results
+        .iter()
+        .filter(|result| result.is_usable() && !result.host.is_empty())
+        .min_by_key(|result| result.rank_key())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn picks_fastest_verified_mirror() {
+        let results = vec![
+            ProbeResult {
+                host: "slow.example".to_string(),
+                status: ProbeStatus::Verified,
+                latency_ms: Some(100),
+                total_ms: Some(120),
+                bytes: 12,
+                detail: String::new(),
+            },
+            ProbeResult {
+                host: "fast.example".to_string(),
+                status: ProbeStatus::Verified,
+                latency_ms: Some(3),
+                total_ms: Some(5),
+                bytes: 12,
+                detail: String::new(),
+            },
+            ProbeResult {
+                host: "down.example".to_string(),
+                status: ProbeStatus::Unreachable,
+                latency_ms: None,
+                total_ms: None,
+                bytes: 0,
+                detail: String::new(),
+            },
+        ];
+        let best = fastest(&results).expect("fastest");
+        assert_eq!(best.host, "fast.example");
+        assert_eq!(best.total_ms, Some(5));
+    }
+
+    #[test]
+    fn verified_beats_tcp_only() {
+        let results = vec![
+            ProbeResult {
+                host: "tcp-only.example".to_string(),
+                status: ProbeStatus::Reachable,
+                latency_ms: Some(1),
+                total_ms: None,
+                bytes: 0,
+                detail: String::new(),
+            },
+            ProbeResult {
+                host: "verified.example".to_string(),
+                status: ProbeStatus::Verified,
+                latency_ms: Some(30),
+                total_ms: Some(60),
+                bytes: 100,
+                detail: String::new(),
+            },
+        ];
+        let best = fastest(&results).expect("fastest");
+        assert_eq!(best.host, "verified.example");
+    }
+}
