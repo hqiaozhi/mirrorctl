@@ -191,12 +191,7 @@ fn print_sources(options: &SwitchOptions, protocol: Protocol) -> Result<()> {
     };
     for group in groups {
         println!("== {} ==", group.label());
-        println!(
-            "{}{}{}",
-            pad_column("ID", 20),
-            pad_column("NAME", 24),
-            "ADDRESS"
-        );
+        print_source_header();
         for mirror in mirrors(group) {
             let address = match &system {
                 Some(sys) => build_endpoint(sys, mirror.host, protocol).main_url(),
@@ -212,12 +207,7 @@ fn print_sources(options: &SwitchOptions, protocol: Protocol) -> Result<()> {
         println!();
     }
     println!("== official ==");
-    println!(
-        "{}{}{}",
-        pad_column("ID", 20),
-        pad_column("NAME", 24),
-        "ADDRESS"
-    );
+    print_source_header();
     let official_address = match &system {
         Some(sys) => official_endpoint(sys, protocol).main_url(),
         None => "unavailable (system not detected)".to_string(),
@@ -229,6 +219,10 @@ fn print_sources(options: &SwitchOptions, protocol: Protocol) -> Result<()> {
         official_address
     );
     Ok(())
+}
+
+fn print_source_header() {
+    println!("{}{}ADDRESS", pad_column("ID", 20), pad_column("NAME", 24));
 }
 
 fn pad_column(text: &str, width: usize) -> String {
