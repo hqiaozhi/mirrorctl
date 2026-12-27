@@ -81,6 +81,14 @@ fn detects_zorin_raspberry_pi_openkylin_and_nixos() {
     assert_eq!(nix.distro, Distro::NixOS);
     assert_eq!(nix.version_id, "25.11");
 
+    let openwrt = detect_os(
+        "NAME=\"OpenWrt\"\nID=\"openwrt\"\nVERSION_ID=\"25.12.7\"\nOPENWRT_BOARD=\"x86/64\"\nOPENWRT_ARCH=\"x86_64\"\n",
+        "x86_64",
+    );
+    assert_eq!(openwrt.distro, Distro::OpenWrt);
+    assert_eq!(openwrt.board, "x86/64");
+    assert_eq!(openwrt.pkg_arch, "x86_64");
+
     let root = temp_root(
         "PRETTY_NAME=\"Raspbian GNU/Linux 12 (bookworm)\"\nID=debian\nVERSION_ID=\"12\"\n",
     );

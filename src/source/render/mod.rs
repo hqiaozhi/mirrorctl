@@ -7,6 +7,7 @@ pub mod debian_spec;
 pub mod gentoo;
 pub mod mint;
 pub mod nixos;
+pub mod openwrt;
 pub mod raspberry;
 pub mod redhat;
 mod redhat_repo;

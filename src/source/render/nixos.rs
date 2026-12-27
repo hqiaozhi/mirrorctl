@@ -89,6 +89,8 @@ mod tests {
             ubuntu_codename: None,
             debian_codename: None,
             arch: Arch::X86_64,
+            board: String::new(),
+            pkg_arch: String::new(),
         }
     }
 

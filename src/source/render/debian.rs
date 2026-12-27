@@ -139,6 +139,8 @@ mod tests {
             ubuntu_codename: None,
             debian_codename: None,
             arch: Arch::X86_64,
+            board: String::new(),
+            pkg_arch: String::new(),
         }
     }
 
@@ -186,6 +188,8 @@ mod tests {
             ubuntu_codename: None,
             debian_codename: None,
             arch: Arch::X86_64,
+            board: String::new(),
+            pkg_arch: String::new(),
         };
         let endpoint = build_endpoint(&sys, "mirrors.aliyun.com", Protocol::Https);
         let changes = plan(&sys, &endpoint, &root).expect("plan");
@@ -218,6 +222,8 @@ mod tests {
             ubuntu_codename: None,
             debian_codename: None,
             arch: Arch::X86_64,
+            board: String::new(),
+            pkg_arch: String::new(),
         };
         let endpoint = build_endpoint(&sys, "mirrors.aliyun.com", Protocol::Https);
         let changes = plan(&sys, &endpoint, Path::new("/nonexistent-root")).expect("plan");
@@ -241,6 +247,8 @@ mod tests {
             ubuntu_codename: None,
             debian_codename: None,
             arch: Arch::X86_64,
+            board: String::new(),
+            pkg_arch: String::new(),
         };
         let endpoint = build_endpoint(&sys, "mirrors.aliyun.com", Protocol::Https);
         let changes = plan(&sys, &endpoint, Path::new("/nonexistent-root")).expect("plan");

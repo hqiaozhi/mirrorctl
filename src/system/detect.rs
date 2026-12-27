@@ -36,11 +36,12 @@ pub enum Distro {
     Gentoo,
     Void,
     NixOS,
+    OpenWrt,
 }
 
 impl Distro {
     /// 全部支持的发行版。
-    pub const ALL: [Self; 26] = [
+    pub const ALL: [Self; 27] = [
         Self::Debian,
         Self::Ubuntu,
         Self::Zorin,
@@ -67,6 +68,7 @@ impl Distro {
         Self::Gentoo,
         Self::Void,
         Self::NixOS,
+        Self::OpenWrt,
     ];
 
     /// 发行版展示名称。
@@ -98,6 +100,7 @@ impl Distro {
             Self::Gentoo => "Gentoo",
             Self::Void => "Void Linux",
             Self::NixOS => "NixOS",
+            Self::OpenWrt => "OpenWrt",
         }
     }
 }
@@ -155,6 +158,8 @@ pub struct SystemInfo {
     pub ubuntu_codename: Option<String>,
     pub debian_codename: Option<String>,
     pub arch: Arch,
+    pub board: String,
+    pub pkg_arch: String,
 }
 
 impl SystemInfo {
@@ -210,6 +215,8 @@ pub fn detect_with_arch(root: &Path, raw_arch: &str) -> Result<SystemInfo> {
     let codename = resolve_codename(distro, &values, version_major);
     let ubuntu_codename = values.get("UBUNTU_CODENAME").cloned();
     let debian_codename = values.get("DEBIAN_CODENAME").cloned();
+    let board = values.get("OPENWRT_BOARD").cloned().unwrap_or_default();
+    let pkg_arch = values.get("OPENWRT_ARCH").cloned().unwrap_or_default();
 
     Ok(SystemInfo {
         distro,
@@ -220,6 +227,8 @@ pub fn detect_with_arch(root: &Path, raw_arch: &str) -> Result<SystemInfo> {
         ubuntu_codename,
         debian_codename,
         arch: Arch::parse(raw_arch),
+        board,
+        pkg_arch,
     })
 }
 
@@ -257,6 +266,7 @@ fn map_distro(id: &str, name: &str, has_rpi_issue: bool) -> Result<Distro> {
         "gentoo" => Distro::Gentoo,
         "void" => Distro::Void,
         "nixos" => Distro::NixOS,
+        "openwrt" => Distro::OpenWrt,
         other => {
             return Err(Error::Unsupported(format!(
                 "unsupported system: {name} (id: {other})"

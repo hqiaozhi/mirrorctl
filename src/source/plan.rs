@@ -46,6 +46,7 @@ pub fn build_plan(sys: &SystemInfo, endpoint: &Endpoint, root: &Path) -> Result<
         Distro::Gentoo => render::gentoo::plan(sys, endpoint, root)?,
         Distro::Void => render::void::plan(sys, endpoint, root)?,
         Distro::NixOS => render::nixos::plan(sys, endpoint, root)?,
+        Distro::OpenWrt => render::openwrt::plan(sys, endpoint, root)?,
     };
     let commands = if sys.distro == Distro::NixOS {
         render::nixos::commands(sys, endpoint)?

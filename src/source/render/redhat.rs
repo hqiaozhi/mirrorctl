@@ -225,6 +225,8 @@ mod tests {
             ubuntu_codename: None,
             debian_codename: None,
             arch: Arch::X86_64,
+            board: String::new(),
+            pkg_arch: String::new(),
         }
     }
 
@@ -254,6 +256,8 @@ mod tests {
             ubuntu_codename: None,
             debian_codename: None,
             arch: Arch::X86_64,
+            board: String::new(),
+            pkg_arch: String::new(),
         };
         let endpoint = build_endpoint(&sys, "mirrors.ustc.edu.cn", Protocol::Https);
         let rules = rewrite_rules(&sys, &endpoint.main_url());
@@ -308,6 +312,8 @@ mod tests {
             ubuntu_codename: None,
             debian_codename: None,
             arch: Arch::X86_64,
+            board: String::new(),
+            pkg_arch: String::new(),
         };
         let endpoint = build_endpoint(&sys, "mirrors.aliyun.com", Protocol::Https);
         let content = canonical_centos_stream(&endpoint.main_url(), 9);

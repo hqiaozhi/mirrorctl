@@ -1,7 +1,7 @@
 //! 测速探测路径构造：为每个发行版给出可验证内容的小文件路径。
 
-use crate::mirror::debian_main_branch;
 use crate::mirror::endpoint::{Protocol, build_endpoint};
+use crate::mirror::{debian_main_branch, openwrt_release_path, openwrt_uses_apk};
 use crate::system::{Arch, Distro, SystemInfo};
 
 /// 构造用于测速的候选相对路径列表（按优先级排序）。
@@ -150,6 +150,26 @@ pub fn probe_paths(sys: &SystemInfo, raw_host: &str) -> Vec<String> {
                 paths.push(join(branch, &format!("nixos-{}", sys.version_id)));
             }
         }
+        Distro::OpenWrt => {
+            let release = openwrt_release_path(sys);
+            let (index, feed_index) = if openwrt_uses_apk(sys) {
+                ("packages.adb", "packages.adb")
+            } else {
+                ("Packages.gz", "Packages.gz")
+            };
+            if !sys.pkg_arch.is_empty() {
+                paths.push(join(
+                    branch,
+                    &format!("{release}/packages/{}/base/{feed_index}", sys.pkg_arch),
+                ));
+            }
+            if !sys.board.is_empty() {
+                paths.push(join(
+                    branch,
+                    &format!("{release}/targets/{}/packages/{index}", sys.board),
+                ));
+            }
+        }
     }
     paths.dedup();
     paths
@@ -203,6 +223,8 @@ mod tests {
             ubuntu_codename: None,
             debian_codename: None,
             arch,
+            board: String::new(),
+            pkg_arch: String::new(),
         }
     }
 
@@ -280,6 +302,32 @@ mod tests {
                 "nix-channels/store/nix-cache-info".to_string(),
                 "nix-channels/nixos-25".to_string()
             ]
+        );
+        let openwrt = SystemInfo {
+            distro: Distro::OpenWrt,
+            name: "OpenWrt".to_string(),
+            version_id: "25.12.7".to_string(),
+            version_major: 25,
+            codename: String::new(),
+            ubuntu_codename: None,
+            debian_codename: None,
+            arch: Arch::X86_64,
+            board: "x86/64".to_string(),
+            pkg_arch: "x86_64".to_string(),
+        };
+        assert_eq!(
+            probe_paths(&openwrt, "mirrors.aliyun.com"),
+            vec![
+                "openwrt/releases/25.12.7/packages/x86_64/base/packages.adb".to_string(),
+                "openwrt/releases/25.12.7/targets/x86/64/packages/packages.adb".to_string()
+            ]
+        );
+        let mut opkg = openwrt.clone();
+        opkg.version_id = "24.10.8".to_string();
+        opkg.version_major = 24;
+        assert_eq!(
+            probe_paths(&opkg, "mirrors.aliyun.com")[0],
+            "openwrt/releases/24.10.8/packages/x86_64/base/Packages.gz"
         );
     }
 

@@ -45,6 +45,8 @@ mod tests {
             ubuntu_codename: None,
             debian_codename: None,
             arch: Arch::X86_64,
+            board: String::new(),
+            pkg_arch: String::new(),
         };
         let endpoint = build_endpoint(&sys, "mirrors.tuna.tsinghua.edu.cn", Protocol::Https);
         let changes = plan(&sys, &endpoint, Path::new("/")).expect("plan");

@@ -8,7 +8,10 @@ mod official;
 mod probe;
 mod target;
 
-pub use branch::{debian_main_branch, debian_major, debian_security_branch, repo_branch};
+pub use branch::{
+    debian_main_branch, debian_major, debian_security_branch, openwrt_release_path,
+    openwrt_uses_apk, repo_branch,
+};
 pub use endpoint::{
     Endpoint, OFFICIAL, Protocol, RepoBase, build_endpoint, normalize_host, official_endpoint,
 };

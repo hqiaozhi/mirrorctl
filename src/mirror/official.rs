@@ -41,6 +41,7 @@ pub fn official_addresses(
         Distro::RaspberryPiOs => ("archive.raspberrypi.org", "debian", None),
         Distro::OpenKylin => ("archive.build.openkylin.top", "openkylin", None),
         Distro::NixOS => ("cache.nixos.org", "", None),
+        Distro::OpenWrt => ("downloads.openwrt.org", "", None),
         Distro::Rhel | Distro::CentOS => {
             if sys.version_major <= 8 {
                 let branch = if sys.version_major == 7 && !sys.arch.is_x86() {

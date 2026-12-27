@@ -19,6 +19,7 @@ pub fn repo_branch(sys: &SystemInfo, host: Option<&str>) -> String {
         Distro::RaspberryPiOs => "raspberrypi".to_string(),
         Distro::OpenKylin => "openkylin".to_string(),
         Distro::NixOS => "nix-channels".to_string(),
+        Distro::OpenWrt => "openwrt".to_string(),
         Distro::Deepin => {
             if sys.version_major >= 25 && !sys.codename.is_empty() {
                 format!("deepin/{}", sys.codename.to_ascii_lowercase())
@@ -77,6 +78,20 @@ pub fn repo_branch(sys: &SystemInfo, host: Option<&str>) -> String {
         Distro::Gentoo => "gentoo".to_string(),
         Distro::Void => "voidlinux".to_string(),
     }
+}
+
+/// OpenWrt 仓库版本路径（releases/<version> 或 snapshots）。
+pub fn openwrt_release_path(sys: &SystemInfo) -> String {
+    if sys.version_id.eq_ignore_ascii_case("SNAPSHOT") || sys.version_id.is_empty() {
+        "snapshots".to_string()
+    } else {
+        format!("releases/{}", sys.version_id)
+    }
+}
+
+/// OpenWrt 25.12 起与快照版本使用 apk，早期版本使用 opkg。
+pub fn openwrt_uses_apk(sys: &SystemInfo) -> bool {
+    sys.version_id.eq_ignore_ascii_case("SNAPSHOT") || sys.version_major >= 25
 }
 
 /// Debian 主仓库目录：8~11 使用归档目录。
@@ -141,6 +156,8 @@ mod tests {
             ubuntu_codename: None,
             debian_codename: None,
             arch,
+            board: String::new(),
+            pkg_arch: String::new(),
         }
     }
 

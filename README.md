@@ -2,7 +2,7 @@
 
 Linux 通用发行版换源工具：自动识别系统、并发测速选择最快镜像并切换软件源，同时提供交互式终端界面。
 
-支持 Debian、Ubuntu、Zorin OS、Kali、Linux Mint、Deepin、Raspberry Pi OS、openKylin、RHEL、CentOS、Rocky Linux、AlmaLinux、Oracle Linux、Fedora、openEuler、Anolis OS、OpenCloudOS、Arch Linux、Manjaro、Alpine、openSUSE Leap/Tumbleweed、Gentoo、Void Linux、NixOS。
+支持 Debian、Ubuntu、Zorin OS、Kali、Linux Mint、Deepin、Raspberry Pi OS、openKylin、RHEL、CentOS、Rocky Linux、AlmaLinux、Oracle Linux、Fedora、openEuler、Anolis OS、OpenCloudOS、Arch Linux、Manjaro、Alpine、openSUSE Leap/Tumbleweed、Gentoo、Void Linux、NixOS、OpenWrt。
 
 ## 构建
 
