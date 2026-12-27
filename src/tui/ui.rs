@@ -74,7 +74,7 @@ pub fn draw(frame: &mut Frame, app: &App) {
 }
 
 fn render_table(frame: &mut Frame, app: &App, area: Rect) {
-    let header = Row::new(vec!["", "Mirror", "Provider", "Status", "Score"])
+    let header = Row::new(vec!["Mirror", "Provider", "Status", "Latency"])
         .style(Style::default().add_modifier(Modifier::BOLD));
     let rows: Vec<Row> = app
         .rows
@@ -88,11 +88,11 @@ fn render_table(frame: &mut Frame, app: &App, area: Rect) {
                     ProbeStatus::Reachable => "reachable",
                     ProbeStatus::Unreachable => "unreachable",
                 };
-                let score = row
-                    .score_ms
+                let latency = row
+                    .latency_ms
                     .map(|ms| format!("{ms} ms"))
                     .unwrap_or_else(|| "-".to_string());
-                (status.to_string(), score)
+                (status.to_string(), latency)
             };
             Row::new(vec![row.host.clone(), row.label.clone(), status, score])
         })
@@ -108,7 +108,7 @@ fn render_table(frame: &mut Frame, app: &App, area: Rect) {
         .block(
             Block::default()
                 .borders(Borders::ALL)
-                .title(" Mirrors (fastest first) "),
+                .title(" Mirrors (lowest latency first) "),
         )
         .row_highlight_style(
             Style::default()

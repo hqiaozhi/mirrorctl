@@ -28,7 +28,7 @@ pub struct RowData {
     pub host: String,
     pub label: String,
     pub status: ProbeStatus,
-    pub score_ms: Option<u64>,
+    pub latency_ms: Option<u64>,
 }
 
 /// 界面状态。
@@ -106,21 +106,21 @@ impl App {
                 host: mirror.host.to_string(),
                 label: mirror.label.to_string(),
                 status: result.status,
-                score_ms: result.total_ms.or(result.latency_ms),
+                latency_ms: result.latency_ms,
             })
             .collect();
         rows.push(RowData {
             host: OFFICIAL.to_string(),
             label: "Official source".to_string(),
             status: ProbeStatus::Reachable,
-            score_ms: None,
+            latency_ms: None,
         });
-        // 已验证且最快的排在前面，官方源固定放在最后。
+        // 延迟越低越靠前，官方源固定放在最后。
         rows.sort_by_key(row_rank);
         self.selected = self.selected.min(rows.len().saturating_sub(1));
         self.rows = rows;
         self.status = format!(
-            "Tested {} mirrors in group '{}' (fastest first)",
+            "Tested {} mirrors in group '{}' (lowest latency first)",
             hosts.len(),
             group.label()
         );
@@ -233,14 +233,41 @@ impl App {
     }
 }
 
-fn row_rank(row: &RowData) -> (u8, u64) {
+fn row_rank(row: &RowData) -> (u64, u8) {
     if row.host == OFFICIAL {
-        return (3, 0);
+        return (u64::MAX, u8::MAX);
     }
     let class = match row.status {
         ProbeStatus::Verified => 0,
         ProbeStatus::Reachable => 1,
         ProbeStatus::Unreachable => 2,
     };
-    (class, row.score_ms.unwrap_or(u64::MAX))
+    (row.latency_ms.unwrap_or(u64::MAX), class)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn row(host: &str, status: ProbeStatus, latency_ms: Option<u64>) -> RowData {
+        RowData {
+            host: host.to_string(),
+            label: host.to_string(),
+            status,
+            latency_ms,
+        }
+    }
+
+    #[test]
+    fn sorts_rows_by_latency_with_official_last() {
+        let mut rows = [
+            row("slow", ProbeStatus::Verified, Some(120)),
+            row("unknown", ProbeStatus::Unreachable, None),
+            row(OFFICIAL, ProbeStatus::Reachable, None),
+            row("fast", ProbeStatus::Reachable, Some(15)),
+        ];
+        rows.sort_by_key(row_rank);
+        let hosts: Vec<&str> = rows.iter().map(|row| row.host.as_str()).collect();
+        assert_eq!(hosts, vec!["fast", "slow", "unknown", OFFICIAL]);
+    }
 }
