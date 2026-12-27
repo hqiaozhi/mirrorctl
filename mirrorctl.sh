@@ -43,4 +43,8 @@ else
   wget -qO "$BIN" "$URL"
 fi
 chmod +x "$BIN"
-"$BIN"
+mkdir -p /usr/local/bin
+cp "$BIN" /usr/local/bin/mirrorctl
+chmod 0755 /usr/local/bin/mirrorctl
+echo "Installed to /usr/local/bin/mirrorctl"
+/usr/local/bin/mirrorctl
