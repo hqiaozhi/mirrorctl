@@ -187,8 +187,8 @@ fn choose_endpoint(
     }
     let best = fastest(&results)
         .ok_or_else(|| Error::NoMirror(format!("no reachable mirror found in {scope}")))?;
-    let score = best.total_ms.or(best.latency_ms).unwrap_or(0);
-    logger::info(&format!("fastest mirror: {} ({score} ms)", best.host));
+    let latency = best.latency_ms.or(best.total_ms).unwrap_or(0);
+    logger::info(&format!("fastest mirror: {} ({latency} ms)", best.host));
     Ok(build_endpoint(sys, &best.host, protocol))
 }
 

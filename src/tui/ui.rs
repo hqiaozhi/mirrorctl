@@ -88,10 +88,13 @@ fn render_table(frame: &mut Frame, app: &App, area: Rect) {
                     ProbeStatus::Reachable => "reachable",
                     ProbeStatus::Unreachable => "unreachable",
                 };
-                let latency = row
-                    .latency_ms
-                    .map(|ms| format!("{ms} ms"))
-                    .unwrap_or_else(|| "-".to_string());
+                let latency = if row.status == ProbeStatus::Unreachable {
+                    None
+                } else {
+                    row.latency_ms
+                }
+                .map(|ms| format!("{ms} ms"))
+                .unwrap_or_else(|| "-".to_string());
                 (status.to_string(), latency)
             };
             Row::new(vec![row.host.clone(), row.label.clone(), status, score])
@@ -108,7 +111,7 @@ fn render_table(frame: &mut Frame, app: &App, area: Rect) {
         .block(
             Block::default()
                 .borders(Borders::ALL)
-                .title(" Mirrors (lowest latency first) "),
+                .title(" Mirrors (verified first, lowest latency) "),
         )
         .row_highlight_style(
             Style::default()

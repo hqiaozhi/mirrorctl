@@ -30,15 +30,19 @@ pub struct ProbeResult {
 }
 
 impl ProbeResult {
-    /// 排序键：越小越快，仅用于挑选最优镜像。
+    /// 排序键：越小越快，先按状态分层（已验证优先），再按延迟升序。
     pub fn rank_key(&self) -> (u8, u64) {
         let class = match self.status {
             ProbeStatus::Verified => 0,
             ProbeStatus::Reachable => 1,
             ProbeStatus::Unreachable => 2,
         };
-        let score = self.total_ms.or(self.latency_ms).unwrap_or(u64::MAX);
-        (class, score)
+        let latency = if self.status == ProbeStatus::Unreachable {
+            u64::MAX
+        } else {
+            self.latency_ms.or(self.total_ms).unwrap_or(u64::MAX)
+        };
+        (class, latency)
     }
 
     /// 是否可用于换源（已验证或至少可连通）。

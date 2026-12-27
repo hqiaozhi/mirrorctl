@@ -58,8 +58,16 @@ pub fn measure_http(host: &str, path: &str, timeout: Duration) -> Result<HttpSam
     let header_end = header_end.ok_or_else(|| "invalid HTTP response: no headers".to_string())?;
     let latency_ms = elapsed_ms(start);
     let status = parse_status(&received[..header_end])?;
-    if !(200..300).contains(&status) {
+    if !(200..400).contains(&status) {
         return Err(format!("unexpected HTTP status {status}"));
+    }
+    // 3xx 常见于 HTTP 跳转 HTTPS，索引路径本身有效，直接视为验证通过。
+    if status >= 300 {
+        return Ok(HttpSample {
+            latency_ms,
+            total_ms: elapsed_ms(start),
+            bytes: 0,
+        });
     }
     let mut body_bytes = received.len().saturating_sub(header_end);
     while body_bytes < MAX_SAMPLE_BYTES {

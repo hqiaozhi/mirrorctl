@@ -115,12 +115,12 @@ impl App {
             status: ProbeStatus::Reachable,
             latency_ms: None,
         });
-        // 延迟越低越靠前，官方源固定放在最后。
+        // 已验证源优先，同类按延迟升序，官方源固定放在最后。
         rows.sort_by_key(row_rank);
         self.selected = self.selected.min(rows.len().saturating_sub(1));
         self.rows = rows;
         self.status = format!(
-            "Tested {} mirrors in group '{}' (lowest latency first)",
+            "Tested {} mirrors in group '{}' (verified first, lowest latency)",
             hosts.len(),
             group.label()
         );
@@ -233,16 +233,21 @@ impl App {
     }
 }
 
-fn row_rank(row: &RowData) -> (u64, u8) {
+fn row_rank(row: &RowData) -> (u8, u64) {
     if row.host == OFFICIAL {
-        return (u64::MAX, u8::MAX);
+        return (3, 0);
     }
     let class = match row.status {
         ProbeStatus::Verified => 0,
         ProbeStatus::Reachable => 1,
         ProbeStatus::Unreachable => 2,
     };
-    (row.latency_ms.unwrap_or(u64::MAX), class)
+    let latency = if row.status == ProbeStatus::Unreachable {
+        u64::MAX
+    } else {
+        row.latency_ms.unwrap_or(u64::MAX)
+    };
+    (class, latency)
 }
 
 #[cfg(test)]
@@ -259,15 +264,25 @@ mod tests {
     }
 
     #[test]
-    fn sorts_rows_by_latency_with_official_last() {
+    fn sorts_rows_by_status_then_latency_with_official_last() {
         let mut rows = [
-            row("slow", ProbeStatus::Verified, Some(120)),
-            row("unknown", ProbeStatus::Unreachable, None),
+            row("slow-verified", ProbeStatus::Verified, Some(120)),
+            row("filtered", ProbeStatus::Unreachable, Some(1)),
+            row("reachable", ProbeStatus::Reachable, Some(5)),
+            row("fast-verified", ProbeStatus::Verified, Some(15)),
             row(OFFICIAL, ProbeStatus::Reachable, None),
-            row("fast", ProbeStatus::Reachable, Some(15)),
         ];
         rows.sort_by_key(row_rank);
         let hosts: Vec<&str> = rows.iter().map(|row| row.host.as_str()).collect();
-        assert_eq!(hosts, vec!["fast", "slow", "unknown", OFFICIAL]);
+        assert_eq!(
+            hosts,
+            vec![
+                "fast-verified",
+                "slow-verified",
+                "reachable",
+                "filtered",
+                OFFICIAL
+            ]
+        );
     }
 }
