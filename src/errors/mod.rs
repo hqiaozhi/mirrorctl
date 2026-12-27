@@ -28,6 +28,11 @@ impl Error {
             source,
         }
     }
+
+    /// 构造不支持系统的错误。
+    pub fn unsupported(message: impl Into<String>) -> Self {
+        Self::Unsupported(message.into())
+    }
 }
 
 impl fmt::Display for Error {
